@@ -1,0 +1,42 @@
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import { launch, type Harness } from './app';
+import { go, makePdf, pages } from './util';
+
+let h: Harness;
+const f = (n: string) => path.join(h.dir, n);
+const run = () => h.page.click('aside footer .btn');
+const outcome = () => h.page.locator('.outcome');
+test.beforeAll(async () => { h = await launch(); await makePdf(f('one.pdf'), 'A', 2); await makePdf(f('two.pdf'), 'B', 3); await makePdf(f('three.pdf'), 'C', 1); });
+test.afterAll(async () => { const { errors } = h; await h.close(); expect(errors).toEqual([]); });
+
+test('protect, then open with a wrong and a right password, then unlock', async () => {
+  const { page } = h; await go(h, '/tool/protect'); await h.pick([await makePdf(f('secret.pdf'), 'S', 2)]); await page.click('.empty');
+  await expect(page.locator('aside footer')).toContainText('Enter a password'); await page.locator('aside app-password input').first().fill('hunter2'); await run(); await expect(outcome()).toContainText('1 file created');
+  await go(h, '/tool/unlock'); await h.pick([f('secret - protected.pdf')]); await page.click('.empty');
+  const li = page.locator('li'); await expect(li).toContainText('protected by a password'); await li.locator('input').fill('nope'); await li.getByText('Unlock').click(); await expect(li).toContainText('not correct');
+  await li.locator('input').fill('hunter2'); await li.getByText('Unlock').click(); await expect(li).toContainText('2 pages'); await run(); await expect(outcome()).toContainText('1 file created');
+  expect(await pages(f('secret - protected - unlocked.pdf'))).toHaveLength(2);
+});
+test('invalid page range gives a clear message; split works after fixing it', async () => {
+  const { page } = h; await go(h, '/tool/split'); await h.pick([f('two.pdf')]); await page.click('.empty');
+  await page.fill('[aria-label="Range 1"]', '2-9'); await run(); await expect(outcome()).toContainText('Page 9 does not exist');
+  await page.fill('[aria-label="Range 1"]', '1-2'); await page.click('text="Add"'); await page.fill('[aria-label="Range 2"]', '3'); await run(); await expect(outcome()).toContainText('2 files created');
+  expect((await pages(path.join(h.dir, 'two - split', 'two - pages 1-2.pdf'))).map((p) => p.text)).toEqual(['B1', 'B2']);
+});
+test('watermark, page numbers and metadata from the interface', async () => {
+  const { page } = h;
+  await go(h, '/tool/watermark'); await h.pick([f('one.pdf')]); await page.click('.empty'); await page.fill('#wm', 'DRAFT'); await expect(page.locator('svg text').first()).toHaveText('DRAFT'); await run(); await expect(outcome()).toContainText('1 file created');
+  expect((await pages(f('one - watermarked.pdf')))[1].text).toContain('DRAFT');
+  await go(h, '/tool/page-numbers'); await h.pick([f('two.pdf')]); await page.click('.empty'); await page.selectOption('#fmt', 'Page {n} of {total}'); await run(); await expect(outcome()).toContainText('1 file created');
+  expect((await pages(f('two - numbered.pdf')))[2].text).toContain('Page 3 of 3');
+  await go(h, '/tool/metadata'); await h.pick([f('one.pdf')]); await page.click('.empty'); await page.fill('#m-title', 'My title'); await run(); await expect(outcome()).toContainText('1 file created');
+  await page.click('text="Clear"'); await h.pick([f('one - info.pdf')]); await page.click('.empty'); await expect(page.locator('#m-title')).toHaveValue('My title');
+});
+test('originals that disappear are reported clearly; activity and recents list the work', async () => {
+  const { page } = h; await go(h, '/tool/rotate'); const gone = await makePdf(f('gone.pdf'), 'G', 1); await h.pick([gone]); await page.click('.empty'); await expect(page.locator('li')).toContainText('1 page');
+  writeFileSync(gone, ''); await run(); await expect(outcome()).toContainText('empty');
+  await page.click('nav >> text=Activity'); await expect(page.locator('h1')).toHaveText('Activity'); await expect(page.locator('li')).toHaveCount(8); await page.click('text="Clear finished"'); await expect(page.locator('h2')).toHaveText('Nothing here yet');
+  await page.click('nav >> text=Home'); await expect(page.locator('.recent')).toHaveCount(6); await expect(page.locator('.recent').first()).toContainText('one - info');
+});

@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "packageManager": "npm", "analytics": false },
+  "projects": {
+    "docly": {
+      "projectType": "application", "root": "", "sourceRoot": "src", "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts", "index": "src/index.html", "tsConfig": "tsconfig.app.json", "inlineStyleLanguage": "scss",
+            "outputPath": "dist/ui", "assets": [{ "glob": "**/*", "input": "public" }], "styles": ["src/styles.scss"]
+          },
+          "configurations": {
+            "production": { "outputHashing": "all", "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": false }, "budgets": [{ "type": "initial", "maximumWarning": "900kB", "maximumError": "1.5MB" }] },
+            "development": { "optimization": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        }
+      }
+    }
+  }
+}

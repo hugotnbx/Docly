@@ -1,0 +1,67 @@
+name: Release
+
+# Pushing a tag such as v1.2.0 builds, tests and publishes that version.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-2025, files: release/Docly-Windows-x64-Setup.exe }
+          - { os: ubuntu-24.04, files: 'release/Docly-Linux-x64.*' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version in package.json
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - uses: ./.github/actions/setup
+      - run: npm run typecheck
+      - run: npm run package
+      - run: npm test
+      - name: Test the packaged app (Windows)
+        if: runner.os == 'Windows'
+        run: npm run test:packaged
+      - name: Install the .deb and test the installed app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+          sudo apt-get update
+          sudo apt-get install -y ./release/Docly-Linux-x64.deb
+          DOCLY_EXE=/opt/Docly/docly xvfb-run --auto-servernum npm run test:packaged
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ runner.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="## $version" 'index($0, v) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          test -s notes.md
+          (cd files && sha256sum * | tee SHA256SUMS.txt)
+          case "$version" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
+          gh release create "$GITHUB_REF_NAME" files/* --title "Docly $version" --notes-file notes.md --verify-tag $kind

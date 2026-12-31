@@ -1,0 +1,10 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Docly", "type": "node", "request": "launch", "preLaunchTask": "Docly: build",
+      "runtimeExecutable": "${workspaceFolder}/node_modules/electron/dist/electron.exe", "args": ["."], "cwd": "${workspaceFolder}",
+      "env": { "DOCLY_USER_DATA": "${workspaceFolder}/.cache/profile" }
+    }
+  ]
+}

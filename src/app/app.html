@@ -1,0 +1,17 @@
+<header class="titlebar"><img src="logo-64.png" width="20" height="20" alt="" /><span>Docly</span></header>
+<nav aria-label="Main">
+  @for (item of nav; track item.key) {
+    <a [routerLink]="item.link" [class.on]="section() === item.key" [attr.aria-current]="section() === item.key ? 'page' : null"><app-icon [name]="item.icon" />{{ item.label }}</a>
+  }
+  <span class="grow"></span>
+  <a routerLink="/activity" [class.on]="section() === 'activity'"><app-icon name="activity" />Activity @if (activeCount()) { <b class="count">{{ activeCount() }}</b> }</a>
+  <a routerLink="/settings" [class.on]="section() === 'settings'"><app-icon name="settings" />Settings</a>
+</nav>
+<main>@if (ready()) { <router-outlet /> }</main>
+<div class="toasts" role="status" aria-live="polite">
+  @for (t of toasts.list(); track t.id) {
+    <div class="toast"><app-icon [name]="t.kind === 'ok' ? 'checkCircle' : t.kind === 'bad' ? 'error' : 'info'" [class]="'t-' + (t.kind === 'info' ? 'accent' : t.kind)" /><span>{{ t.text }}</span>
+      @if (t.action; as a) { <button class="link" (click)="a.run(); toasts.dismiss(t.id)">{{ a.label }}</button> }
+      <button class="btn subtle icon s" aria-label="Dismiss" (click)="toasts.dismiss(t.id)"><app-icon name="close" [size]="16" /></button></div>
+  }
+</div>

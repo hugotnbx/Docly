@@ -1,0 +1,26 @@
+name: Set up Docly
+description: Installs Node.js, the npm packages, qpdf and LibreOffice
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - name: Allow the Chromium sandbox
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+    - run: npm ci
+      shell: bash
+    - id: vendor
+      uses: actions/cache@v6
+      with:
+        path: |
+          vendor/qpdf
+          vendor/libreoffice
+          vendor/versions.json
+        key: vendor-${{ runner.os }}-${{ hashFiles('scripts/fetch-vendor.mjs', 'scripts/extract-libreoffice.ps1') }}
+    - if: steps.vendor.outputs.cache-hit != 'true'
+      run: npm run vendor
+      shell: bash

@@ -1,0 +1,71 @@
+@if (!s.main()) {
+  <div class="start">
+    <header><button class="btn subtle icon" aria-label="Back" (click)="back()"><app-icon name="back" /></button><div><h1>Page editor</h1><p class="muted">Reorder, rotate, delete, duplicate, insert, replace and extract pages.</p></div></header>
+    <button class="empty" [appDrop]="['pdf']" (dropped)="receive($event, 'open')" (click)="browse()">
+      @if (loading()) { <span class="spinner"></span> } @else { <span class="fan"><i></i><i></i><i><app-icon name="docPdf" [size]="26" /></i></span> }
+      <h2>Drop a PDF here</h2><p class="muted">or <span class="t-accent">choose one from your computer</span></p>
+    </button>
+  </div>
+} @else {
+  <div class="toolbar" role="toolbar" aria-label="Page tools">
+    <button class="btn subtle icon" title="Close document" aria-label="Close document" (click)="close()"><app-icon name="back" /></button>
+    <div class="title"><b class="ellipsis" [title]="s.main()!.path">{{ name() }}@if (s.dirty()) { <span class="dot" title="Unsaved changes"></span> }</b><small class="muted">{{ plural(s.pages().length, 'page') }} · {{ bytes(s.main()!.size) }}</small></div>
+    <span class="grow"></span>
+    <button class="btn subtle icon" [title]="s.undoLabel() ? 'Undo ' + s.undoLabel() + ' (Ctrl+Z)' : 'Undo'" aria-label="Undo" [disabled]="!s.undoLabel()" (click)="s.undo()"><app-icon name="undo" /></button>
+    <button class="btn subtle icon" [title]="s.redoLabel() ? 'Redo ' + s.redoLabel() + ' (Ctrl+Y)' : 'Redo'" aria-label="Redo" [disabled]="!s.redoLabel()" (click)="s.redo()"><app-icon name="redo" /></button>
+    <span class="sep"></span>
+    <app-icon name="zoomOut" [size]="16" class="muted" /><input class="zoom" type="range" aria-label="Thumbnail size" min="110" max="380" [value]="s.zoom()" [style.--fill.%]="((s.zoom() - 110) / 270) * 100" (input)="s.zoom.set(+$any($event.target).value)" /><app-icon name="zoomIn" [size]="16" class="muted" />
+    <span class="sep"></span>
+    <button class="btn primary" [disabled]="saving()" (click)="save()">@if (saving()) { <span class="spinner"></span> } @else { <app-icon name="save" /> }Save as…</button>
+  </div>
+  <div class="toolbar second">
+    <button class="btn subtle" (click)="count() === s.pages().length ? s.selectNone() : s.selectAll()"><app-icon name="selectAll" />{{ count() === s.pages().length ? 'Select none' : 'Select all' }}</button>
+    <span class="sep"></span>
+    <button class="btn subtle icon" title="Rotate left" aria-label="Rotate left" [disabled]="!count()" (click)="s.rotate(270)"><app-icon name="rotateLeft" /></button>
+    <button class="btn subtle icon" title="Rotate right" aria-label="Rotate right" [disabled]="!count()" (click)="s.rotate(90)"><app-icon name="rotateRight" /></button>
+    <button class="btn subtle" title="Duplicate (Ctrl+D)" [disabled]="!count()" (click)="s.duplicate()"><app-icon name="copy" />Duplicate</button>
+    <button class="btn subtle" [disabled]="!count()" (click)="browse('replace')"><app-icon name="replace" />Replace</button>
+    <button class="btn subtle" [disabled]="!count() || saving()" (click)="save(true)"><app-icon name="extract" />Extract</button>
+    <button class="btn subtle danger" title="Delete (Del)" [disabled]="!count()" (click)="remove()"><app-icon name="delete" />Delete</button>
+    <span class="sep"></span>
+    <div class="drop"><button class="btn subtle" aria-haspopup="menu" [attr.aria-expanded]="insertMenu()" (click)="$event.stopPropagation(); insertMenu.set(!insertMenu())"><app-icon name="insert" />Insert<app-icon name="chevronDown" [size]="12" /></button>
+      @if (insertMenu()) { <div class="menu" role="menu"><button role="menuitem" (click)="run(s.insertBlank.bind(s))"><app-icon name="blank" />Blank page</button><button role="menuitem" (click)="browse('insert')"><app-icon name="docPdf" />Pages from another PDF…</button><small>{{ count() ? 'Added after the selected pages' : 'Added at the end' }}</small></div> }</div>
+    <span class="grow"></span><span class="muted small">{{ count() ? count() + ' selected' : 'Drag pages to reorder' }}</span>
+  </div>
+  <div class="area" [appDrop]="['pdf']" (dropped)="receive($event, 'insert')">
+    <div class="grid" [style.--cell.px]="s.zoom()" (click)="$event.target === $event.currentTarget && s.selectNone()" (drop)="drop($event)" (dragover)="dragging().size && $event.preventDefault()" role="listbox" aria-multiselectable="true" aria-label="Pages">
+      @for (p of s.pages(); track p.uid; let i = $index) {
+        @let b = box(p);
+        <div class="cell" role="option" tabindex="0" draggable="true" [attr.data-uid]="p.uid" [attr.aria-selected]="s.selected().has(p.uid)" [attr.aria-label]="'Page ' + (i + 1)"
+          [class.on]="s.selected().has(p.uid)" [class.moving]="dragging().has(p.uid)" [class.before]="dropAt() === i" [class.after]="dropAt() === i + 1 && i === s.pages().length - 1"
+          (click)="click($event, p)" (dblclick)="viewer().show(i)" (contextmenu)="context($event, p)" (dragstart)="dragStart($event, p)" (dragover)="dragOver($event, i)" (dragend)="dragEnd()">
+          <div class="frame"><div class="sheet" [style.width.px]="b.w" [style.height.px]="b.h" [style.transform]="'rotate(' + p.rotate + 'deg)'">@if (p.blank) { <span>Blank</span> } @else { <img loading="lazy" draggable="false" [src]="url(p)" alt="" /> }</div></div>
+          <div class="num">{{ i + 1 }}</div>
+          <span class="tick"><app-icon name="check" [size]="12" /></span>
+          <div class="quick" (dblclick)="$event.stopPropagation()">
+            <button title="Rotate" aria-label="Rotate page" (click)="$event.stopPropagation(); s.rotate(90, one(p))"><app-icon name="rotateRight" [size]="16" /></button>
+            <button title="View" aria-label="View page" (click)="$event.stopPropagation(); viewer().show(i)"><app-icon name="zoomIn" [size]="16" /></button>
+            <button title="Delete" aria-label="Delete page" (click)="$event.stopPropagation(); remove(one(p))"><app-icon name="delete" [size]="16" /></button>
+          </div>
+        </div>
+      }
+    </div>
+    <div class="drop-hint"><app-icon name="insert" [size]="32" /><b>Drop to insert its pages</b></div>
+  </div>
+}
+@if (menu(); as m) {
+  <div class="menu context" role="menu" [style.left.px]="m.x" [style.top.px]="m.y" (click)="$event.stopPropagation()">
+    <button role="menuitem" (click)="run(view)"><app-icon name="zoomIn" />View<kbd>Enter</kbd></button>
+    <button role="menuitem" (click)="run(rotateRight)"><app-icon name="rotateRight" />Rotate right</button>
+    <button role="menuitem" (click)="run(duplicate)"><app-icon name="copy" />Duplicate<kbd>Ctrl+D</kbd></button>
+    <button role="menuitem" (click)="save(true)"><app-icon name="extract" />Extract to new PDF…</button><hr />
+    <button role="menuitem" (click)="run(s.insertBlank.bind(s))"><app-icon name="blank" />Insert blank after</button>
+    <button role="menuitem" (click)="browse('insert')"><app-icon name="insert" />Insert from PDF…</button>
+    <button role="menuitem" (click)="browse('replace')"><app-icon name="replace" />Replace with…</button><hr />
+    <button role="menuitem" class="t-bad" (click)="remove()"><app-icon name="delete" />Delete<kbd>Del</kbd></button>
+  </div>
+}
+<app-page-picker [pdf]="pickerPdf()" [heading]="pending()?.purpose === 'replace' ? 'Replace with these pages' : 'Pages to insert'" [action]="pending()?.purpose === 'replace' ? 'Replace' : 'Insert'" (chosen)="insertPicked($event)" />
+<app-dialog #pw heading="Password required"><div class="body"><p class="muted">“{{ pending() ? pathName(pending()!.path) : '' }}” is protected. Enter its password to open it.</p><app-password action="Open" (entered)="load(pending()!, $event)" />@if (passwordError()) { <p class="small t-bad">{{ passwordError() }}</p> }</div></app-dialog>
+<app-dialog #discard heading="Discard your changes?"><div class="body"><p class="muted">“{{ name() }}” has changes that are not saved. The original file stays as it is.</p><div class="actions"><button class="btn" (click)="discard.close()">Keep editing</button><button class="btn primary" (click)="confirmDiscard()">Discard</button></div></div></app-dialog>
+<app-viewer />

@@ -1,0 +1,11 @@
+:host { display: block; height: 100%; overflow-y: auto; scrollbar-gutter: stable; }
+.page { max-width: 1120px; margin: 0 auto; padding: 32px 36px 40px; animation: rise .22s var(--ease); }
+.lead { color: var(--text-2); margin-top: 4px; }
+.tool-card {
+  position: relative; display: flex; gap: 14px; padding: 16px; text-align: left; text-decoration: none; color: inherit; transition: transform .18s var(--ease), box-shadow .18s, border-color .18s, background .18s;
+  &:hover { background: var(--card-hover); border-color: var(--accent-line); box-shadow: var(--shadow-2); transform: translateY(-2px); }
+  &:active { transform: none; }
+  p { margin-top: 2px; color: var(--text-2); font-size: 13px; line-height: 18px; }
+}
+.tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--accent-text); background: var(--accent-soft); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }

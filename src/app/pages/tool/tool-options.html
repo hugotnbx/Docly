@@ -1,0 +1,89 @@
+@let v = o();
+@switch (tool()) {
+  @case ('images-to-pdf') {
+    <div class="field"><label for="size">Page size</label><select id="size" class="select" [value]="v['pageSize']" (change)="set({ pageSize: $any($event.target).value })">
+      @for (x of [['a4', 'A4'], ['a3', 'A3'], ['a5', 'A5'], ['letter', 'Letter'], ['legal', 'Legal'], ['fit', 'Same as image']]; track x[0]) { <option [value]="x[0]" [selected]="x[0] === v['pageSize']">{{ x[1] }}</option> }</select></div>
+    @if (v['pageSize'] !== 'fit') {
+      <div class="field"><span class="label">Orientation</span><app-segmented label="Orientation" [choices]="[{ value: 'auto', label: 'Auto' }, { value: 'portrait', label: 'Portrait' }, { value: 'landscape', label: 'Landscape' }]" [value]="v['orientation']" (valueChange)="set({ orientation: $event })" /></div>
+      <div class="field"><span class="label">Image</span><app-segmented label="Image fit" [choices]="[{ value: 'contain', label: 'Fit' }, { value: 'cover', label: 'Fill' }, { value: 'original', label: 'Original size' }]" [value]="v['fit']" (valueChange)="set({ fit: $event })" /></div>
+      <div class="field"><span class="label">Images per page</span><app-segmented label="Images per page" [choices]="[{ value: 1, label: '1' }, { value: 2, label: '2' }, { value: 4, label: '4' }, { value: 6, label: '6' }]" [value]="v['perPage']" (valueChange)="set({ perPage: $event })" /></div>
+    }
+    <app-slider label="Margin" unit=" mm" [max]="50" [value]="v['marginMm']" (valueChange)="set({ marginMm: $event })" />
+    <app-slider label="Quality" unit="%" [min]="30" [step]="5" [value]="v['quality']" (valueChange)="set({ quality: $event })" />
+    @if (hasGif()) { <app-switch label="Every GIF frame" hint="Off: only the first frame of animations" [value]="v['gifFrames'] === 'all'" (valueChange)="set({ gifFrames: $event ? 'all' : 'first' })" /> }
+  }
+  @case ('office-to-pdf') {
+    @if (hasSheets()) { <app-switch label="One page per sheet" hint="Spreadsheets: fit each sheet on a single page" [value]="v['sheetPerPage']" (valueChange)="set({ sheetPerPage: $event })" /> }
+    <app-switch label="Archive format (PDF/A)" hint="For long-term storage" [value]="v['pdfA']" (valueChange)="set({ pdfA: $event })" />
+    <div class="banner"><app-icon name="info" [size]="16" /><span>Converted on this computer. Layout can shift slightly if a font used by the document is not installed.</span></div>
+  }
+  @case ('pdf-to-images') {
+    <div class="field"><span class="label">Format</span><app-segmented label="Format" [choices]="[{ value: 'jpg', label: 'JPG' }, { value: 'png', label: 'PNG' }, { value: 'webp', label: 'WEBP' }, { value: 'tiff', label: 'TIFF' }]" [value]="v['format']" (valueChange)="set({ format: $event })" /></div>
+    <div class="field"><label for="dpi">Resolution</label><select id="dpi" class="select" (change)="set({ dpi: +$any($event.target).value })">
+      @for (d of [[72, 'Screen'], [96, 'Web'], [150, 'Good'], [200, 'High'], [300, 'Print'], [600, 'Very high']]; track d[0]) { <option [value]="d[0]" [selected]="d[0] === v['dpi']">{{ d[0] }} DPI · {{ d[1] }}</option> }</select></div>
+    @if (v['format'] === 'jpg' || v['format'] === 'webp') { <app-slider label="Quality" unit="%" [min]="30" [step]="5" [value]="v['quality']" (valueChange)="set({ quality: $event })" /> }
+    @if (v['format'] === 'tiff') { <app-switch label="One multi-page file" [value]="v['combine']" (valueChange)="set({ combine: $event })" /> }
+  }
+  @case ('pdf-to-docx') {
+    <app-switch label="Include pictures" [value]="v['includeImages']" (valueChange)="set({ includeImages: $event })" />
+    <div class="banner warn"><app-icon name="info" [size]="16" /><span>PDFs do not store paragraphs or tables, so Docly rebuilds them. Simple documents convert well; complex layouts may need touch-ups. Scans are not supported.</span></div>
+  }
+  @case ('split') {
+    <div class="field"><span class="label">Split into</span><app-segmented label="Split into" [choices]="[{ value: 'ranges', label: 'Ranges' }, { value: 'every', label: 'Equal parts' }, { value: 'single', label: 'Pages' }]" [value]="v['mode']" (valueChange)="set({ mode: $event })" /></div>
+    @if (v['mode'] === 'ranges') {
+      <div class="field"><span class="label">One file per line</span>
+        @for (r of v['ranges']; track $index; let i = $index) { <div class="row"><input class="input" [attr.aria-label]="'Range ' + (i + 1)" placeholder="e.g. 1-3, 7" [value]="r" (input)="range(i, $any($event.target).value)" />@if (v['ranges'].length > 1) { <button class="btn subtle icon s" aria-label="Remove range" (click)="dropRange(i)"><app-icon name="close" [size]="16" /></button> }</div> }
+        <div class="row"><button class="btn subtle" (click)="addRange()"><app-icon name="add" [size]="16" />Add</button>@if (canPick()) { <button class="btn subtle" (click)="pick.emit()"><app-icon name="grid" [size]="16" />Pick pages</button> }</div></div>
+    }
+    @if (v['mode'] === 'every') { <div class="field"><label for="every">Pages per file</label><input id="every" class="input" type="number" min="1" [value]="v['every']" (change)="set({ every: clampInt($any($event.target).value, 1, 9999) })" /></div> }
+  }
+  @case ('rotate') {
+    <div class="field"><span class="label">Action</span><app-segmented label="Action" [choices]="[{ value: 'rotate', label: 'Rotate' }, { value: 'portrait', label: 'Portrait' }, { value: 'landscape', label: 'Landscape' }]" [value]="v['mode']" (valueChange)="set({ mode: $event })" /></div>
+    @if (v['mode'] === 'rotate') { <div class="field"><span class="label">Angle</span><app-segmented label="Angle" [choices]="[{ value: 90, label: '90° right' }, { value: 180, label: '180°' }, { value: 270, label: '90° left' }]" [value]="v['angle']" (valueChange)="set({ angle: $event })" /></div> }
+  }
+  @case ('compress') {
+    <div class="levels" role="radiogroup" aria-label="Compression level">@for (l of levels; track l.id) { <button class="level" role="radio" [attr.aria-checked]="v['level'] === l.id" [class.on]="v['level'] === l.id" (click)="set({ level: l.id })"><b>{{ l.title }}</b>@if (v['level'] === l.id) { <app-icon name="check" [size]="16" /> }<small>{{ l.text }}</small></button> }</div>
+  }
+  @case ('watermark') {
+    <app-segmented label="Watermark type" [choices]="[{ value: 'text', label: 'Text' }, { value: 'image', label: 'Image' }]" [value]="v['type']" (valueChange)="set({ type: $event })" />
+    @if (v['type'] === 'text') { <div class="field"><label for="wm">Text</label><div class="row"><input id="wm" class="input" maxlength="80" [value]="v['text']" (input)="set({ text: $any($event.target).value })" /><input type="color" aria-label="Colour" [value]="v['color']" (input)="set({ color: $any($event.target).value })" /></div></div> }
+    @else { <div class="row"><button class="btn" (click)="image()"><app-icon name="image" />Choose image</button><span class="ellipsis small muted">{{ v['imagePath'] ? name(v['imagePath']) : 'None chosen' }}</span></div> }
+    <app-slider label="Opacity" unit="%" [min]="5" [step]="5" [value]="pct(v['opacity'])" (valueChange)="set({ opacity: $event / 100 })" />
+    <app-slider label="Size" unit="%" [min]="10" [step]="5" [value]="v['scale']" (valueChange)="set({ scale: $event })" />
+    <app-slider label="Angle" unit="°" [min]="-90" [max]="90" [step]="5" [value]="v['angle']" (valueChange)="set({ angle: $event })" />
+    <div class="row top"><div class="field"><span class="label">Position</span><div class="anchors">@for (a of anchors; track a) { <button [disabled]="anchorOff(a)" [class.on]="v['position'] === a" [attr.aria-label]="a" [attr.aria-pressed]="v['position'] === a" (click)="set({ position: a })"></button> }</div></div></div>
+    <app-switch label="Repeat across the page" [value]="v['position'] === 'tile'" (valueChange)="set({ position: $event ? 'tile' : 'center' })" />
+    <app-switch label="Behind the content" hint="Hidden where pages have a solid background" [value]="v['behind']" (valueChange)="set({ behind: $event })" />
+  }
+  @case ('page-numbers') {
+    <div class="field"><label for="fmt">Style</label><select id="fmt" class="select" (change)="set({ format: $any($event.target).value })">@for (f of formats; track f[0]) { <option [value]="f[0]" [selected]="f[0] === v['format']">{{ f[1] }}</option> }</select></div>
+    <div class="two"><div class="field"><span class="label">Position</span><div class="anchors">@for (a of anchors; track a) { <button [disabled]="anchorOff(a)" [class.on]="v['position'] === a" [attr.aria-label]="a" [attr.aria-pressed]="v['position'] === a" (click)="set({ position: a })"></button> }</div></div>
+      <div class="field"><label for="start">Start at</label><input id="start" class="input" type="number" min="0" [value]="v['startAt']" (change)="set({ startAt: clampInt($any($event.target).value, 0, 99999) })" /><label for="numcolor">Colour</label><input id="numcolor" type="color" [value]="v['color']" (input)="set({ color: $any($event.target).value })" /></div></div>
+    <app-slider label="Text size" unit=" pt" [min]="6" [max]="36" [value]="v['fontSize']" (valueChange)="set({ fontSize: $event })" />
+    <app-slider label="Distance from edge" unit=" mm" [min]="3" [max]="40" [value]="v['marginMm']" (valueChange)="set({ marginMm: $event })" />
+    <app-switch label="Skip the first page" hint="For documents with a cover" [value]="v['skipFirst']" (valueChange)="set({ skipFirst: $event })" />
+  }
+  @case ('header-footer') {
+    @for (w of ['header', 'footer']; track w) { <div class="field"><span class="label">{{ w === 'header' ? 'Header' : 'Footer' }}</span>@for (side of ['Left', 'Centre', 'Right']; track side; let i = $index) { <input class="input" maxlength="200" [placeholder]="side" [attr.aria-label]="w + ' ' + side" [value]="v[w][i]" (input)="part($any(w), i, $any($event.target).value)" /> }</div> }
+    <p class="small muted">Use {{ '{page}' }}, {{ '{total}' }}, {{ '{date}' }} and {{ '{file}' }} anywhere.</p>
+    <app-slider label="Text size" unit=" pt" [min]="6" [max]="24" [value]="v['fontSize']" (valueChange)="set({ fontSize: $event })" />
+    <app-slider label="Distance from edge" unit=" mm" [min]="3" [max]="40" [value]="v['marginMm']" (valueChange)="set({ marginMm: $event })" />
+  }
+  @case ('metadata') {
+    @for (f of [['title', 'Title'], ['author', 'Author'], ['subject', 'Subject'], ['keywords', 'Keywords']]; track f[0]) { <div class="field"><label [for]="'m-' + f[0]">{{ f[1] }}</label><input [id]="'m-' + f[0]" class="input" [value]="v['values'][f[0]]" (input)="value(f[0], $any($event.target).value)" /></div> }
+    @if (state().items().length === 1 && state().items()[0].info; as i) { <div class="small muted">PDF {{ i.version }} · {{ i.pages.length }} pages @if (i.metadata.producer) { <br />Made with {{ i.metadata.producer }} } @if (i.metadata.created) { <br />Created {{ i.metadata.created.slice(0, 10) }} }</div> }
+    @else if (state().items().length > 1) { <div class="banner"><app-icon name="info" [size]="16" /><span>The same info is written to every file.</span></div> }
+  }
+  @case ('protect') {
+    <div class="field"><span class="label">Password to open</span><app-password placeholder="Password" [value]="v['openPassword']" (valueChange)="set({ openPassword: $event })" /></div>
+    <app-switch label="Allow printing" [value]="v['allowPrint']" (valueChange)="set({ allowPrint: $event })" />
+    <app-switch label="Allow copying text" [value]="v['allowCopy']" (valueChange)="set({ allowCopy: $event })" />
+    <app-switch label="Allow editing" [value]="v['allowEdit']" (valueChange)="set({ allowEdit: $event })" />
+    <div class="field"><span class="label">Owner password (optional)</span><app-password placeholder="Lifts the limits above" [value]="v['ownerPassword']" (valueChange)="set({ ownerPassword: $event })" /></div>
+    <div class="banner warn"><app-icon name="warning" [size]="16" /><span>Keep your password safe. Docly cannot recover it.</span></div>
+  }
+  @case ('unlock') { <div class="banner"><app-icon name="info" [size]="16" /><span>You need the password. Docly does not break or guess passwords.</span></div> }
+}
+@if (v['pages'] !== undefined) {
+  <div class="field"><label for="pages">Pages</label><div class="row"><input id="pages" class="input" placeholder="All pages" [value]="v['pages']" (input)="set({ pages: $any($event.target).value })" />@if (canPick()) { <button class="btn icon" title="Pick pages" aria-label="Pick pages" (click)="pick.emit()"><app-icon name="grid" /></button> }</div><span class="small muted">For example 1-3, 7</span></div>
+}

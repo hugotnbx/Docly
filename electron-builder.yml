@@ -1,0 +1,58 @@
+appId: com.docly.app
+productName: Docly
+copyright: Copyright © 2026 Docly
+directories: { output: release, buildResources: resources }
+files:
+  - dist/electron/**
+  - dist/ui/**
+  - package.json
+  - '!**/*.{map,d.ts,d.cts,md}'
+  - '!node_modules/@embedpdf/pdfium/dist/*.wasm'
+  - '!node_modules/@embedpdf/pdfium/dist/*browser*'
+  - '!node_modules/libheif-js/libheif/**'
+asar: true
+# Native code, and LGPL parts that users must be able to replace.
+asarUnpack: ['node_modules/sharp/**', 'node_modules/@img/**', 'node_modules/libheif-js/**']
+extraResources:
+  - { from: vendor/qpdf, to: vendor/qpdf }
+  - { from: vendor/libreoffice, to: vendor/libreoffice }
+  - { from: THIRD_PARTY_NOTICES.txt, to: THIRD_PARTY_NOTICES.txt }
+electronLanguages: [en-US]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+win:
+  extraResources: [{ from: dist/docly.ico, to: docly.ico }]
+  target: [{ target: nsis, arch: [x64] }]
+  icon: dist/docly.ico
+  executableName: Docly
+  legalTrademarks: Docly
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  installerIcon: dist/docly.ico
+  uninstallerIcon: dist/docly.ico
+  installerHeaderIcon: dist/docly.ico
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Docly
+  uninstallDisplayName: Docly
+  deleteAppDataOnUninstall: false
+  # No version in the name, so the download links in the README always lead to the latest release.
+  artifactName: Docly-Windows-x64-Setup.exe
+  differentialPackage: false
+linux:
+  extraResources: [{ from: dist/icons/512x512.png, to: icons/512x512.png }]
+  target: [{ target: AppImage, arch: [x64] }, { target: deb, arch: [x64] }]
+  icon: dist/icons
+  executableName: docly
+  category: Office
+  synopsis: Convert and edit PDF files on your own computer
+  description: Docly converts images and Office documents to PDF, converts PDF files to Word, images and text, and edits PDF pages. Everything happens on your computer.
+  artifactName: Docly-Linux-x64.${ext}
+  mimeTypes: [application/pdf]
+npmRebuild: false

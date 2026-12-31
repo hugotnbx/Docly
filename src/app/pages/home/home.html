@@ -1,0 +1,43 @@
+<div class="page">
+  <section class="hero" [appDrop]="[]" (dropped)="receive($event)" [class.has-files]="files().length">
+    <div class="glow"></div>
+    @if (files().length) {
+      <div class="chosen">
+        <div class="row"><app-icon name="checkCircle" class="t-ok" /><h2 class="ellipsis">{{ summary() }}</h2><button class="btn subtle" (click)="clear()">Clear</button></div>
+        <p class="muted">What would you like to do?</p>
+        <div class="suggest">
+          @for (t of suggestions(); track t.id) { <button class="btn large" (click)="use(t)"><app-icon [name]="t.icon" class="t-accent" />{{ t.title }}</button> }
+        </div>
+      </div>
+    } @else {
+      <img src="logo-320.png" width="104" height="104" alt="Docly" />
+      <div class="intro">
+        <h1>Drop files to get started</h1>
+        <p class="muted">PDF, images, Word, Excel, PowerPoint and more. Everything stays on this computer.</p>
+        <button class="btn primary large" (click)="browse()"><app-icon name="folder" />Choose files</button>
+      </div>
+    }
+  </section>
+
+  <h2 class="section">Popular tools</h2>
+  <div class="tiles">
+    @for (t of quick; track t.id) {
+      <a class="card tool-card" [routerLink]="link(t)"><span class="tile"><app-icon [name]="t.icon" /></span><div><h3>{{ t.title }}</h3><p>{{ t.text }}</p></div></a>
+    }
+  </div>
+
+  @if (settings.value().showRecents) {
+    <div class="section head"><h2>Recent</h2>@if (recents().length) { <button class="link small" (click)="settings.clearRecents()">Clear list</button> }</div>
+    @if (recents().length) {
+      <div class="card recents">
+        @for (r of recents(); track r.id) {
+          <div class="recent">
+            <button class="open" (click)="open(r)" [title]="r.path"><app-icon [name]="icon(r)" class="t-accent" /><span class="ellipsis">{{ r.title }}</span></button>
+            <span class="muted small">{{ title(r) }}</span><span class="muted small num">{{ bytes(r.size) }}</span><span class="muted small num">{{ ago(r.at) }}</span>
+            <button class="btn subtle icon s" title="Show in folder" aria-label="Show in folder" (click)="reveal(r)"><app-icon name="folder" [size]="16" /></button>
+          </div>
+        }
+      </div>
+    } @else { <p class="muted none">Files you create will appear here.</p> }
+  }
+</div>

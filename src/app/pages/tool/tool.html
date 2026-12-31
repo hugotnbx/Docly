@@ -1,0 +1,93 @@
+@let s = state();
+<div class="page tool">
+  <header>
+    <a class="btn subtle icon" [routerLink]="backLink()" aria-label="Back" title="Back"><app-icon name="back" /></a>
+    <div><h1>{{ tool().title }}</h1><p class="lead">{{ tool().text }}</p></div>
+  </header>
+
+  <div class="columns">
+    <section class="files" [appDrop]="tool().accepts" (dropped)="s.add($event)">
+      @if (!s.items().length) {
+        <button class="empty" (click)="browse()">
+          <span class="stack"><app-icon [name]="tool().icon" [size]="30" /></span>
+          <h2>Drop files here</h2><p class="muted">or <span class="t-accent">choose them from your computer</span></p><small>{{ tool().formats }}</small>
+        </button>
+      } @else {
+        <div class="toolbar">
+          <button class="btn" (click)="browse()" [disabled]="s.running()"><app-icon name="add" />Add files</button>
+          <span class="muted small">{{ plural(s.items().length, 'file') }} · {{ bytes(totalSize()) }}</span>
+          <span class="grow"></span>
+          <button class="btn subtle" (click)="s.clear()" [disabled]="s.running()">Clear</button>
+        </div>
+
+        @if (s.running()) {
+          <div class="card run"><div class="spinner"></div><div class="grow"><div class="line"><span class="ellipsis">{{ job()?.message ?? 'Working on ' + plural(s.myJobs().length, 'file') }}</span><span class="muted small">{{ (overall() * 100).toFixed(0) }}%</span></div><div class="progress"><i [style.width.%]="overall() * 100"></i></div></div><button class="btn" (click)="cancel()">Cancel</button></div>
+        }
+        @if (result(); as r) {
+          <div class="card outcome" [class.bad]="!r.done">
+            <app-icon [name]="r.done ? 'checkCircle' : r.cancelled && !r.failed ? 'info' : 'error'" [size]="28" [class]="r.done ? 't-ok' : r.failed ? 't-bad' : 't-accent'" />
+            <div class="grow">
+              @if (r.saved; as x) { <h3>{{ percent(x[0], x[1]) }}% smaller</h3><p class="muted small">{{ bytes(x[0]) }} → {{ bytes(x[1]) }}</p> }
+              @else if (r.done) { <h3>{{ r.files.length ? plural(r.files.length, 'file') + ' created' : 'Nothing to change' }}</h3> }
+              @else { <h3>{{ r.failed ? (r.error?.message ?? plural(r.failed, 'file') + ' could not be processed') : 'Cancelled' }}</h3>@if (r.error?.hint) { <p class="muted small">{{ r.error!.hint }}</p> } }
+              @if (r.done && (r.failed || r.cancelled)) { <p class="small t-bad">{{ r.failed ? plural(r.failed, 'file') + ' failed' : '' }}{{ r.failed && r.cancelled ? ', ' : '' }}{{ r.cancelled ? r.cancelled + ' cancelled' : '' }}</p> }
+              @for (n of r.notes; track n) { <p class="muted small">{{ n }}</p> }
+            </div>
+            @if (r.files.length === 1) { <button class="btn primary" (click)="open(r.files[0].path)">Open</button> }
+            @if (r.files.length) { <button class="btn" (click)="r.files.length === 1 ? reveal(r.files[0].path) : open(r.folder)"><app-icon name="folder" />Open folder</button> }
+            @if (r.failed || r.cancelled) { <button class="btn" (click)="retryFailed()"><app-icon name="retry" />Retry</button> }
+          </div>
+        }
+
+        <ul class="card list" [class.sorting]="dragging() !== undefined">
+          @for (i of s.items(); track i.id; let n = $index) {
+            @let j = jobOf(i);
+            <li [draggable]="tool().sortable && !s.running()" [class.dragged]="dragging() === n" [class.before]="target() === n" [class.after]="target() === n + 1 && n === s.items().length - 1"
+              (dragstart)="dragStart($event, n)" (dragover)="dragOver($event, n)" (drop)="$event.preventDefault(); dragEnd(true)" (dragend)="dragEnd(false)">
+              @if (tool().sortable) { <app-icon name="drag" class="grip" [size]="16" /> }
+              <span class="thumb">@if (thumb(i); as src) { <img [src]="src" alt="" /> } @else if (i.loading) { <span class="spinner"></span> } @else { <app-icon [name]="i.error ? 'warning' : i.file.kind === 'pdf' ? 'docPdf' : 'docText'" /> }</span>
+              <div class="info">
+                <div class="ellipsis" [title]="i.file.path">{{ i.file.name }}</div>
+                @if (i.error) { <div class="small t-bad">{{ i.error.message }}</div> }
+                @else if (j && s.submitted()) {
+                  @switch (j.status) {
+                    @case ('done') { <div class="small t-ok">{{ j.result!.outputs.length ? 'Done' : j.result!.notes[0] }}@if (id() === 'compress' && j.result!.outputs.length) { · {{ bytes(j.result!.inputSize) }} → {{ bytes(j.result!.outputSize) }} (−{{ percent(j.result!.inputSize, j.result!.outputSize) }}%) }</div> }
+                    @case ('failed') { <div class="small t-bad">{{ j.error!.message }} {{ j.error!.hint }}</div> }
+                    @default { <div class="small muted">{{ j.message }}</div> }
+                  }
+                } @else { <div class="small muted">{{ bytes(i.file.size) }}@if (i.info) { · {{ plural(i.info.pages.length, 'page') }} }@if (i.pages) { · using {{ i.pages }} }</div> }
+                @if (i.error?.code === 'password-required' || i.error?.code === 'password-wrong') { <app-password class="pw" action="Unlock" (entered)="s.inspect(i.id, $event)" /> }
+                @else if (needsPassword(j) && s.submitted()) { <app-password class="pw" action="Retry" placeholder="Owner password" (entered)="jobs.retry(j!.id, $event)" /> }
+                @if (j && (j.status === 'running' || j.status === 'queued')) { <div class="progress"><i [style.width.%]="j.progress * 100"></i></div> }
+              </div>
+              @if (id() === 'merge' && i.info && i.info.pages.length > 1) { <button class="btn subtle" (click)="pick(i)">Pages</button> }
+              @if (j?.status === 'done' && s.submitted() && j!.result!.outputs[0]; as o) { <button class="btn subtle icon s" title="Open" aria-label="Open result" (click)="open(j!.result!.outputs.length > 1 ? j!.result!.folder : o.path)"><app-icon name="open" [size]="16" /></button> }
+              @if (tool().sortable) {
+                <button class="btn subtle icon s" aria-label="Move up" title="Move up" [disabled]="n === 0 || s.running()" (click)="s.move(n, n - 1)"><app-icon name="up" [size]="16" /></button>
+                <button class="btn subtle icon s" aria-label="Move down" title="Move down" [disabled]="n === s.items().length - 1 || s.running()" (click)="s.move(n, n + 1)"><app-icon name="down" [size]="16" /></button>
+              }
+              @if (!s.running()) { <button class="btn subtle icon s danger" aria-label="Remove" title="Remove" (click)="s.remove(i.id)"><app-icon name="close" [size]="16" /></button> }
+            </li>
+          }
+        </ul>
+        @if (firstPdf() && ['watermark', 'page-numbers', 'header-footer'].includes(id())) { <app-stamp-preview [kind]="id()" [pdf]="firstPdf()!" [options]="s.options()" /> }
+      }
+      <div class="drop-hint"><app-icon name="upload" [size]="32" /><b>Drop to add</b></div>
+    </section>
+
+    <aside class="card">
+      <div class="scroll">
+        @if (tool().mode === 'choice') {
+          <div class="field"><span class="label">Result</span><app-segmented label="Result" [choices]="[{ value: true, label: 'One PDF' }, { value: false, label: 'One per image' }]" [value]="s.together()" (valueChange)="s.together.set($event); s.invalidate()" /></div>
+        }
+        <app-tool-options [tool]="id()" [state]="s" [canPick]="!!firstPdf() && s.items().length === 1" (pick)="pick()" />
+        <div class="field"><span class="label">Save to</span><div class="dest"><app-icon name="folder" [size]="16" /><span class="ellipsis" [title]="destination()">{{ destination() }}</span><button class="link" (click)="chooseFolder()">Change</button></div></div>
+      </div>
+      <footer>
+        <button class="btn primary large" [disabled]="!!problem() || s.running() || (s.submitted() && !!result()?.done && !result()?.failed)" (click)="run()">{{ s.running() ? 'Working…' : tool().action }}</button>
+        @if (problem() && s.items().length) { <p class="small muted">{{ problem() }}</p> } @else { <p class="small muted"><app-icon name="shield" [size]="16" /> Your originals are never changed</p> }
+      </footer>
+    </aside>
+  </div>
+</div>
+<app-page-picker [pdf]="pickFor()?.info ?? firstPdf()" (chosen)="picked($event)" />
