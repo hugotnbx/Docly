@@ -147,7 +147,7 @@ export class AnnotatePage implements OnDestroy {
   down(e: PointerEvent, page: number): void {
     if (e.button !== 0) return;
     this.commit();
-    this.s.texts.selection.set(undefined);
+    this.s.texts.unselect();
     const svg = e.currentTarget as SVGSVGElement, target = e.target as Element, at = this.point(e, svg), tool = this.tool();
     const uid = Number(target.closest('[data-uid]')?.getAttribute('data-uid')), handle = target.getAttribute('data-handle'), grip = target.hasAttribute('data-grip'), before = this.s.selected();
     e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur();
@@ -194,6 +194,7 @@ export class AnnotatePage implements OnDestroy {
   up(e: PointerEvent): void {
     const g = this.gesture, item = this.live();
     this.gesture = undefined; this.live.set(undefined);
+    if (g?.kind === 'document' && g.changed && e.type !== 'pointercancel') this.s.texts.extend(this.point(e, e.currentTarget as Element));
     if (g?.kind !== 'item' || !item || e.type === 'pointercancel') return;
     if (!g.isNew) { if (g.changed) this.s.put(item, g.handle ? 'resize' : 'move'); return; }
     const shape = (item as DrawItem).shape, b = bounds(item), free = shape === 'pen' || shape === 'highlighter';
@@ -248,7 +249,7 @@ export class AnnotatePage implements OnDestroy {
   finish(how: 'commit' | 'save'): void { this.commit(); if (how === 'save') void this.save(); }
 
   // Toolbar
-  choose(tool: Tool): void { this.commit(); this.tool.set(tool); this.s.texts.selection.set(undefined); if (tool !== 'select') this.s.selected.set(undefined); }
+  choose(tool: Tool): void { this.commit(); this.tool.set(tool); this.s.texts.unselect(); if (tool !== 'select') this.s.selected.set(undefined); }
   /** Applies to the selected part while typing, and to the whole item otherwise. `stay`: the keyboard stays in the toolbar's field. */
   style(patch: Partial<TextStyle & { width: number }>, stay = false): void {
     const p = this.panel(), current = this.s.current();

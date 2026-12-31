@@ -111,7 +111,7 @@ test('a text moves by its frame, or by dragging it before it is selected', async
 });
 test('every font in the list loads and can be used', async () => {
   await makePdf(f('fonts.pdf'), 'P', 1); await open(f('fonts.pdf')); const { page } = h; await write('Font', 40, 60);
-  await page.click('[aria-label="Font"]'); const names = await page.locator('.fonts button > span').allTextContents(); expect(names).toHaveLength(15); await page.keyboard.press('Escape'); await expect(page.locator('.fonts')).toHaveCount(0);
+  await page.click('[aria-label="Font"]'); await expect(page.locator('.fonts button > span')).toHaveCount(15); const names = await page.locator('.fonts button > span').allTextContents(); await page.keyboard.press('Escape'); await expect(page.locator('.fonts')).toHaveCount(0);
   for (const name of names) { await page.click('[aria-label="Font"]'); await page.locator('.fonts button').filter({ has: page.getByText(name, { exact: true }) }).click(); await expect(page.locator('[aria-label="Font"]')).toHaveText(name); }
   await expect.poll(() => page.evaluate(() => [...document.fonts].filter((x) => x.status !== 'loaded').length)).toBe(0); await save('fonts-out.pdf');
 });
@@ -126,7 +126,7 @@ test('editing keys: word delete, cut, line breaks, undo and redo inside the text
 });
 test('text of the document can be selected and copied', async () => {
   await makePdf(f('copy.pdf'), 'Word ', 2); await open(f('copy.pdf')); const { page } = h, clip = () => h.app.evaluate(({ clipboard }) => clipboard.readText());
-  await h.app.evaluate(({ clipboard }) => clipboard.writeText('')); await page.waitForTimeout(300);
+  await h.app.evaluate(({ clipboard }) => clipboard.writeText(''));
   await drag([[62, 200], [215, 205]]); await expect(page.locator('.marked')).toHaveCount(1); await page.keyboard.press('Control+c'); expect(await clip()).toBe('Word');
   await page.mouse.click(...(await at(20, 30))); await expect(page.locator('.marked')).toHaveCount(0);
   await page.mouse.dblclick(...(await at(100, 200))); await expect(page.locator('.marked')).toHaveCount(1); await page.keyboard.press('Control+a'); await page.getByRole('button', { name: 'Copy text' }).click(); expect(await clip()).toBe('Word 1');

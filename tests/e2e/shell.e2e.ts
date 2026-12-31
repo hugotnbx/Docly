@@ -32,10 +32,11 @@ test('dropping on Home suggests tools and hands the files over', async () => {
   await expect(page.locator('li')).toHaveCount(2); await expect(page.locator('li').first()).toContainText('2 pages');
   await page.click('text="Clear"');
 });
-test('text of the interface can be selected and copied; buttons are not in the way', async () => {
+test('text of the interface can be selected; buttons are not in the way', async () => {
   const { page } = h; await go(h, '/settings');
   const b = (await page.locator('h1').boundingBox())!; await page.mouse.move(b.x + 1, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + 200, b.y + b.height / 2, { steps: 5 }); await page.mouse.up();
-  await page.keyboard.press('Control+c'); expect((await h.app.evaluate(({ clipboard }) => clipboard.readText())).trim()).toBe('Settings');
+  // Copying itself is tested in annotate.e2e.ts only: tests that run side by side share one clipboard.
+  expect((await page.evaluate(() => getSelection()!.toString())).trim()).toBe('Settings');
   expect(await page.evaluate(() => ['nav a', 'button'].map((q) => getComputedStyle(document.querySelector(q)!).userSelect))).toEqual(['none', 'none']);
 });
 test('refuses files a tool cannot use', async () => {
