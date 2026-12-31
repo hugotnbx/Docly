@@ -8,17 +8,17 @@
 
 | System | File | For |
 |---|---|---|
-| **Windows** | [**Docly-Windows-x64-Setup.exe**](../../releases/latest/download/Docly-Windows-x64-Setup.exe) | Windows 11, 64-bit |
-| **Linux** | [**Docly-Linux-x64.deb**](../../releases/latest/download/Docly-Linux-x64.deb) | Ubuntu, Debian, Linux Mint and similar, 64-bit |
-| **Linux** | [**Docly-Linux-x64.AppImage**](../../releases/latest/download/Docly-Linux-x64.AppImage) | Other distributions, 64-bit |
+| **Windows** | [**Docly-windows-x64-Setup-1.1.0.exe**](../../releases/download/v1.1.0/Docly-windows-x64-Setup-1.1.0.exe) | Windows 11, 64-bit |
+| **Linux** | [**Docly-linux-x64-1.1.0.deb**](../../releases/download/v1.1.0/Docly-linux-x64-1.1.0.deb) | Ubuntu, Debian, Linux Mint and similar, 64-bit |
+| **Linux** | [**Docly-linux-x64-1.1.0.AppImage**](../../releases/download/v1.1.0/Docly-linux-x64-1.1.0.AppImage) | Other distributions, 64-bit |
 
-These links always lead to the latest version. For older versions and release notes, see [**all releases**](../../releases). While this repository is private, you must be signed in to GitHub with access to it.
+These links lead to the latest version. For older versions and release notes, see [**all releases**](../../releases). While this repository is private, you must be signed in to GitHub with access to it.
 
 ## Install
 
 ### Windows
 
-1. Download `Docly-Windows-x64-Setup.exe` and open it.
+1. Download `Docly-windows-x64-Setup-1.1.0.exe` and open it.
 2. Windows may show "Windows protected your PC", because the installer is not signed. Choose **More info**, then **Run anyway**.
 3. Follow the steps. Docly is installed for your user account only and needs no administrator rights.
 
@@ -29,7 +29,7 @@ To remove it, open **Settings › Apps › Installed apps**, find Docly and choo
 In the folder that contains the download, run:
 
 ```bash
-sudo apt install ./Docly-Linux-x64.deb
+sudo apt install ./Docly-linux-x64-1.1.0.deb
 ```
 
 Docly then appears in your applications menu. To remove it, run `sudo apt remove docly`.
@@ -37,8 +37,8 @@ Docly then appears in your applications menu. To remove it, run `sudo apt remove
 ### Other Linux distributions
 
 ```bash
-chmod +x Docly-Linux-x64.AppImage
-./Docly-Linux-x64.AppImage
+chmod +x Docly-linux-x64-1.1.0.AppImage
+./Docly-linux-x64-1.1.0.AppImage
 ```
 
 To remove it, delete the file.
@@ -110,7 +110,7 @@ npm start
 Docly uses [semantic versioning](https://semver.org): fixes raise the last number, new features the middle one, and breaking changes the first.
 
 1. Describe the changes in [CHANGELOG.md](CHANGELOG.md), under a heading with the new version, such as `## 1.1.0`, and commit.
-2. Run `npm version 1.1.0`. This updates `package.json`, commits, and creates the tag `v1.1.0`.
+2. Run `npm version 1.1.0`. This updates `package.json` and the download links above, commits, and creates the tag `v1.1.0`.
 3. Run `git push --follow-tags`.
 
 GitHub then builds and tests the Windows and Linux versions, and publishes them under [Releases](../../releases) with the notes from the changelog. If a test fails, nothing is published.

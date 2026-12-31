@@ -26,6 +26,7 @@
     "test:e2e": "node scripts/run.mjs playwright test",
     "package": "npm run build && npm run notices && node scripts/run.mjs electron-builder --x64 --publish never",
     "package:dir": "npm run package -- --dir",
+    "version": "node scripts/update-readme.mjs && git add README.md",
     "assets": "node scripts/make-ui-assets.mjs",
     "notices": "node scripts/make-notices.mjs",
     "test:packaged": "node scripts/run.mjs playwright test -c tests/packaged/packaged.config.mts"

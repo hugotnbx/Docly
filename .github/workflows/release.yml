@@ -16,16 +16,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-2025, files: release/Docly-Windows-x64-Setup.exe }
-          - { os: ubuntu-24.04, files: 'release/Docly-Linux-x64.*' }
+          - { os: windows-2025, files: 'release/Docly-windows-x64-Setup-*.exe' }
+          - { os: ubuntu-24.04, files: 'release/Docly-linux-x64-*' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - name: Check that the tag matches the version in package.json
+      - name: Check that package.json and the README links have the version of the tag
         if: github.ref_type == 'tag'
         shell: bash
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          grep -q "releases/download/$GITHUB_REF_NAME/" README.md
       - uses: ./.github/actions/setup
       - run: npm run typecheck
       - run: npm run package
@@ -38,7 +40,7 @@ jobs:
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
           sudo apt-get update
-          sudo apt-get install -y desktop-file-utils ./release/Docly-Linux-x64.deb
+          sudo apt-get install -y desktop-file-utils ./release/Docly-linux-x64-*.deb
           DOCLY_EXE=/opt/Docly/docly xvfb-run --auto-servernum npm run test:packaged
           desktop-file-validate /usr/share/applications/docly.desktop
           cat /usr/share/applications/docly.desktop
@@ -46,8 +48,8 @@ jobs:
       - name: Test the AppImage (Linux)
         if: runner.os == 'Linux'
         run: |
-          chmod +x release/Docly-Linux-x64.AppImage
-          export DOCLY_EXE="$PWD/release/Docly-Linux-x64.AppImage"
+          export DOCLY_EXE="$(ls "$PWD"/release/Docly-linux-x64-*.AppImage)"
+          chmod +x "$DOCLY_EXE"
           # 0: most distributions. 1: Ubuntu 24.04 and later, where the AppImage starts without its sandbox.
           for restricted in 0 1; do
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=$restricted
@@ -63,7 +65,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Start-Process release/Docly-Windows-x64-Setup.exe -ArgumentList '/S' -Wait
+          Start-Process (Get-Item release/Docly-windows-x64-Setup-*.exe).FullName -ArgumentList '/S' -Wait
           $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter Docly.exe | Select-Object -First 1
           if (-not $app) { throw 'Docly was not installed' }
           "Installed in $($app.DirectoryName)"

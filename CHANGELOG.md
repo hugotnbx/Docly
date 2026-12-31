@@ -10,6 +10,7 @@
 ### Changed
 - Text in the app can be selected with the mouse and copied.
 - Activity shows the 20 latest results, and older ones on request. The saved list of recent files keeps 10 entries instead of 30.
+- The names of the installers contain the version.
 
 ## 1.0.0
 

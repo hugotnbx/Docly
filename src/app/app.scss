@@ -10,5 +10,5 @@ nav a {
 .grow { flex: 1; }
 .count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 11px; text-align: center; }
 main { overflow: hidden; background: var(--layer); border: 1px solid var(--line); border-width: 1px 0 0 1px; border-top-left-radius: var(--r-l); }
-.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: grid; gap: 8px; justify-items: end; }
-.toast { display: flex; align-items: center; gap: 10px; max-width: 460px; min-height: 48px; padding: 8px 8px 8px 14px; border-radius: var(--r-l); border: 1px solid var(--line-strong); background: var(--card); box-shadow: var(--shadow-3); animation: rise .25s var(--ease); span { min-width: 0; overflow-wrap: anywhere; } .link { font-weight: 600; white-space: nowrap; } }
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: grid; gap: 8px; justify-items: end; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 460px; min-height: 48px; padding: 8px 8px 8px 14px; border-radius: var(--r-l); border: 1px solid var(--line-strong); background: var(--card); box-shadow: var(--shadow-3); animation: rise .25s var(--ease); span { min-width: 0; overflow-wrap: anywhere; } .link { font-weight: 600; white-space: nowrap; } }

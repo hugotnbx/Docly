@@ -135,7 +135,7 @@ test('text: long lines break, double-click edits, empty text disappears', async 
   await makePdf(f('text.pdf'), 'P', 1); await open(f('text.pdf')); const { page } = h;
   await write('This sentence is far too long to fit on one line of such a narrow page', 100, 60); expect(await item('text').locator('text').count()).toBeGreaterThan(2);
   const right = await item('text').boundingBox(), sheetBox = (await sheet().boundingBox())!; expect(right!.x + right!.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width);
-  await page.keyboard.press('Escape'); await page.mouse.dblclick(...(await at(120, 62))); await expect(box()).toBeFocused(); await page.keyboard.press('Control+a'); await page.keyboard.type('Short'); await page.mouse.click(...(await at(250, 300)));
+  await page.keyboard.press('Escape'); await page.mouse.dblclick(...(await at(120, 62))); await expect(box()).toBeFocused(); await page.keyboard.press('Control+a'); await page.keyboard.type('Short'); await page.mouse.click(...(await at(20, 20)));
   await expect(item('text').locator('text')).toHaveText(['Short']);
   await write('   ', 60, 200); await expect(item('text')).toHaveCount(1);
   const out = await save('text-out.pdf'); const [p] = await pages(out); expect(p.text).toContain('Short'); expect(p.text).not.toContain('sentence'); await expect(page.locator('.dot')).toHaveCount(0);

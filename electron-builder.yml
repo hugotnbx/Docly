@@ -43,8 +43,8 @@ nsis:
   shortcutName: Docly
   uninstallDisplayName: Docly
   deleteAppDataOnUninstall: false
-  # No version in the name, so the download links in the README always lead to the latest release.
-  artifactName: Docly-Windows-x64-Setup.exe
+  # The README links to these names. scripts/update-readme.mjs keeps their version current.
+  artifactName: Docly-windows-x64-Setup-${version}.${ext}
   differentialPackage: false
 linux:
   extraResources: [{ from: dist/icons/512x512.png, to: icons/512x512.png }]
@@ -54,7 +54,7 @@ linux:
   category: Office
   synopsis: Convert and edit PDF files on your own computer
   description: Docly converts images and Office documents to PDF, converts PDF files to Word, images and text, and edits PDF pages. Everything happens on your computer.
-  artifactName: Docly-Linux-x64.${ext}
+  artifactName: Docly-linux-x64-${version}.${ext}
   mimeTypes: [application/pdf]
 # This AppImage runtime starts without FUSE 2, which recent distributions no longer include.
 toolsets: { appimage: 1.0.3 }
