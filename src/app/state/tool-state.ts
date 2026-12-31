@@ -3,7 +3,7 @@ import type { FileInfo, InputFile, JobError, JobRequest, OperationId, PdfInfo } 
 import { api } from './api';
 import { pathKey, stem } from './format';
 import { JobsStore, SettingsStore } from './stores';
-import { defaultOptions, toolById, type Tool } from './tools';
+import { defaultOptions, hasOwnPage, toolById, type Tool } from './tools';
 
 export interface Item { id: number; file: FileInfo; info?: PdfInfo; loading?: boolean; error?: JobError; password?: string; pages?: string; jobId?: string }
 
@@ -85,7 +85,7 @@ export class ToolStates {
   private readonly settings = inject(SettingsStore);
   get(id: string): ToolState | undefined {
     const tool = toolById(id);
-    if (!tool || tool.id === 'editor') return undefined;
+    if (!tool || hasOwnPage(tool)) return undefined;
     if (!this.states.has(id)) this.states.set(id, new ToolState(tool, this.jobs, this.settings));
     return this.states.get(id);
   }

@@ -94,6 +94,19 @@ export interface ProtectOptions {
 export type UnlockOptions = Record<string, never>;
 export interface RotateOptions { mode: 'rotate' | 'portrait' | 'landscape'; angle: 90 | 180 | 270; pages: string }
 
+export type DrawShape = 'pen' | 'highlighter' | 'line' | 'arrow' | 'rectangle' | 'ellipse';
+export type Point = [x: number, y: number];
+/** `font` is a key of FONTS in annotation-shapes.ts. */
+export interface TextStyle { font: string; size: number; bold: boolean; italic: boolean; color: string }
+export interface TextRun extends TextStyle { text: string }
+/** Something added to a page. Positions are in points from the top left of the page as displayed; pages count from 1. */
+export type Annotation = { page: number } & (
+  | { kind: 'text'; x: number; y: number; /** Every line has at least one run, which may be empty. */ lines: TextRun[][] }
+  | { kind: 'image'; x: number; y: number; width: number; height: number; path: string }
+  | { kind: 'draw'; shape: DrawShape; points: Point[]; color: string; width: number }
+);
+export interface AnnotateOptions { items: Annotation[] }
+
 export interface OperationOptions {
   'images-to-pdf': ImagesToPdfOptions;
   'office-to-pdf': OfficeToPdfOptions;
@@ -111,6 +124,7 @@ export interface OperationOptions {
   protect: ProtectOptions;
   unlock: UnlockOptions;
   rotate: RotateOptions;
+  annotate: AnnotateOptions;
 }
 export type OperationId = keyof OperationOptions;
 
@@ -175,6 +189,11 @@ export interface PdfInfo {
   metadata: PdfMetadata & { creator: string; producer: string; created: string; modified: string };
 }
 
+/** A piece of text on a page: one line, or a part of it. `edges[i]` is where character i ends, in points. */
+export interface TextLine { chars: string[]; edges: number[]; x: number; y: number; height: number }
+/** `allowed` is false when the author does not permit copying. */
+export interface PageText { allowed: boolean; lines: TextLine[] }
+
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
   outputMode: 'source' | 'folder';
@@ -219,6 +238,8 @@ export interface DoclyApi {
   pickSavePath(suggestedName: string, sourcePath?: string): Promise<string | null>;
   registerDropped(files: File[]): Promise<FileInfo[]>;
   openPdf(path: string, password?: string): Promise<Reply<PdfInfo>>;
+  /** Text of a page, for selecting and copying. */
+  pageText(docId: string, index: number): Promise<PageText>;
   submit(requests: JobRequest[]): Promise<Job[]>;
   cancel(jobIds: string[]): Promise<void>;
   retry(jobId: string, password?: string): Promise<Job | null>;

@@ -20,6 +20,8 @@ export interface Char {
   color: string;
   generated: boolean;
 }
+/** `margin`: the visible page is larger than the trim box, as in files made for a print shop. */
+export interface TrimArea { x: number; y: number; width: number; height: number; margin: boolean }
 export interface RawImage { data: Buffer; width: number; height: number; channels: 4 }
 export interface PageImage { x: number; y: number; w: number; h: number; pixelWidth: number; pixelHeight: number; bitmap?: RawImage }
 export interface Rule { x1: number; y1: number; x2: number; y2: number }
@@ -120,6 +122,8 @@ export class PdfDoc {
   }
 
   isEncrypted(): boolean { return this.p.lib.FPDF_GetSecurityHandlerRevision(this.handle) >= 0; }
+  /** False when the author does not permit copying text. */
+  canCopy(): boolean { return !this.isEncrypted() || (this.p.lib.FPDF_GetDocPermissions(this.handle) & 0x10) !== 0; }
   signatureCount(): number { return Math.max(0, this.p.lib.FPDF_GetSignatureCount(this.handle)); }
 
   version(): string {
@@ -147,8 +151,8 @@ export class PdfDoc {
 
   rotation(index: number): number { return this.withPage(index, (page) => this.p.lib.FPDFPage_GetRotation(page) * 90); }
 
-  /** Size of the trim box as displayed: the area qpdf aligns overlays to. */
-  trimSize(index: number): { width: number; height: number } {
+  /** The trim box as displayed, measured from the top left of the visible page. qpdf aligns overlays to it. */
+  trimArea(index: number): TrimArea {
     return this.withPage(index, (page) => {
       const b = this.p.malloc(16);
       try {
@@ -157,8 +161,13 @@ export class PdfDoc {
           || lib.FPDFPage_GetMediaBox(page, b, b + 4, b + 8, b + 12);
         const w = Math.abs(this.p.f32(b + 8) - this.p.f32(b));
         const h = Math.abs(this.p.f32(b + 12) - this.p.f32(b + 4));
-        if (!ok || w < 1 || h < 1) return this.pageSize(index);
-        return lib.FPDFPage_GetRotation(page) % 2 ? { width: h, height: w } : { width: w, height: h };
+        const whole = this.pageSize(index);
+        if (!ok || w < 1 || h < 1) return { ...whole, x: 0, y: 0, margin: false };
+        const map = this.mapper(index, page);
+        const corners = [map(this.p.f32(b), this.p.f32(b + 4)), map(this.p.f32(b + 8), this.p.f32(b + 12))];
+        const [x, y] = [Math.min(corners[0][0], corners[1][0]), Math.min(corners[0][1], corners[1][1])];
+        const [width, height] = lib.FPDFPage_GetRotation(page) % 2 ? [h, w] : [w, h];
+        return { x, y, width, height, margin: width < whole.width - 1 || height < whole.height - 1 };
       } finally { this.p.free(b); }
     });
   }

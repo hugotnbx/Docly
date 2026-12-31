@@ -15,6 +15,7 @@ export const paths = {
   engine: () => path.join(base(), 'dist/electron/engine.js'),
   wasm: () => path.join(base(), 'dist/electron'),
   vendor: () => (app.isPackaged ? path.join(process.resourcesPath, 'vendor') : path.join(base(), 'vendor')),
+  fonts: () => (app.isPackaged ? path.join(process.resourcesPath, 'fonts') : path.join(base(), 'resources/fonts')),
   icon: () => { const file = process.platform === 'win32' ? 'docly.ico' : 'icons/512x512.png'; return app.isPackaged ? path.join(process.resourcesPath, file) : path.join(base(), 'dist', file); },
   licenses: () => (app.isPackaged ? path.join(process.resourcesPath, 'THIRD_PARTY_NOTICES.txt') : path.join(base(), 'THIRD_PARTY_NOTICES.txt')),
   temp: () => path.join(app.getPath('userData'), 'temp'),

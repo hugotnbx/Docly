@@ -26,6 +26,14 @@ A damaged document can stop an engine process, but not the app: the job fails wi
 | `resources` | The official logo |
 | `vendor` | qpdf and LibreOffice, downloaded by `npm run vendor` |
 
+## Annotations
+
+`src/app/pages/annotate` shows the pages as pictures with an SVG layer on top. Saving sends the list of items to the `annotate` operation, which draws them on a transparent PDF and lays it over the chosen pages with qpdf. Screen and PDF use the same shapes (`shared/annotation-shapes.ts`), the same bundled fonts and the same line breaks, so the result matches what was on screen. Positions are in points from the top left of the page as displayed.
+
+A text is a list of runs, each with its own style (`runs.ts`). `rich-text.ts` edits them: the browser handles the caret and selection, but every change goes to the runs first and is then drawn again. The fonts are listed in `shared/annotation-shapes.ts`. Most ship with LibreOffice; the two handwritten ones are in `resources/fonts`. All use the same line metrics on screen and in the PDF, whatever the font file says.
+
+The document's own text comes from PDFium with the position of each character (`page-text.ts`), so it can be selected on top of the picture of the page.
+
 ## How a job runs
 
 1. The interface submits an operation, its input files and options.
@@ -73,4 +81,4 @@ Both systems share the same code. These parts differ:
 
 ## Where data is kept
 
-Settings, recent files, window position, logs and temporary files are in `%APPDATA%\Docly` on Windows and `~/.config/Docly` on Linux. Temporary files are removed after each job and at startup. Set `DOCLY_USER_DATA` to use another folder, as the tests do.
+Settings, recent files, window position, logs and temporary files are in `%APPDATA%\Docly` on Windows and `~/.config/Docly` on Linux. Temporary files are removed after each job and at startup. The recent list holds 10 files at most, and the log is replaced when it reaches 2 MB, keeping one older copy. The Activity page is only in memory. Set `DOCLY_USER_DATA` to use another folder, as the tests do.

@@ -17,6 +17,7 @@ async function handle(m: EngineRequest): Promise<EngineReply | undefined> {
     case 'warm': await pdfium(); return { id: m.id, type: 'ok', value: true };
     case 'open': return { id: m.id, type: 'ok', value: await preview.open(m.path, m.password) };
     case 'page': return { id: m.id, type: 'ok', value: await preview.page(m.docId, m.index, m.width) };
+    case 'text': return { id: m.id, type: 'ok', value: await preview.text(m.docId, m.index) };
     case 'image': return { id: m.id, type: 'ok', value: await preview.image(m.path, m.width) };
     case 'run': {
       const controller = new AbortController();

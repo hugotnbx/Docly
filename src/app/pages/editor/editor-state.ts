@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type { InputFile, JobError, PageRef, PdfInfo, Rotation } from '../../../../shared/contracts';
 import { api } from '../../state/api';
-import { JobsStore } from '../../state/stores';
+import { JobsStore, Unsaved } from '../../state/stores';
 
 export interface EditorPage { uid: number; source: number; index: number; rotate: Rotation; width: number; height: number; blank: boolean }
 interface Source { info: PdfInfo; password?: string }
@@ -26,7 +26,7 @@ export class EditorState {
   readonly selection = computed(() => this.pages().filter((p) => this.selected().has(p.uid)));
   private anchor?: number;
 
-  constructor() { effect(() => void api.setUnsaved(this.dirty() ? (this.main()?.name ?? '') : '')); }
+  constructor() { const unsaved = inject(Unsaved); effect(() => unsaved.set('editor', this.dirty() ? (this.main()?.name ?? '') : '')); }
 
   private toPages(source: number, info: PdfInfo, indexes = info.pages.map((_, i) => i)): EditorPage[] {
     return indexes.map((index) => ({ uid: this.next++, source, index, rotate: 0, blank: false, ...info.pages[index] }));

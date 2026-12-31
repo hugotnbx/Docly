@@ -48,6 +48,11 @@ test('PDF tools, editor, themes and closing work in the packaged app', async () 
     await d.go('/tool/protect'); await d.drop('.files', [out('a.pdf')]); await page.locator('aside app-password input').first().fill('pässword'); await d.run(); await expect(done).toContainText('1 file created');
     expect(await pages(out('a - protected.pdf'), 'pässword')).toHaveLength(3); await expect(pages(out('a - protected.pdf'))).rejects.toThrow();
     await d.go('/editor'); await d.drop('.empty', [out('a.pdf')]); await expect(page.locator('.cell')).toHaveCount(3); await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.cell img')].every((i) => i.naturalWidth > 0));
+    await d.go('/annotate'); await d.drop('.empty', [out('a.pdf')]); await expect(page.locator('.page')).toHaveCount(3); await page.waitForFunction(() => document.querySelector<HTMLImageElement>('.page img')!.naturalWidth > 0);
+    expect(await page.evaluate(() => [...document.fonts].map((x) => x.status))).toEqual(Array(4).fill('loaded'));
+    // Most fonts come with LibreOffice, the handwritten ones with Docly itself.
+    await page.keyboard.press('t'); await page.click('[aria-label="Font"]'); await page.getByRole('menuitemradio', { name: /Caveat/ }).click(); await expect(page.locator('[aria-label="Font"]')).toHaveText('Caveat');
+    await expect.poll(() => page.evaluate(() => [...document.fonts].filter((x) => x.status !== 'loaded').length)).toBe(0);
     const bg = () => page.evaluate(() => getComputedStyle(document.body).color);
     await page.evaluate(() => window.docly.setSettings({ theme: 'dark' })); await page.waitForTimeout(400); const dark = await bg(); await page.evaluate(() => window.docly.setSettings({ theme: 'light' })); await page.waitForTimeout(400); expect(await bg()).not.toBe(dark);
     expect(statSync(out('a.pdf')).size).toBeGreaterThan(0); expect(readdirSync(path.join(d.dir, 'profile/temp')).filter((f) => f !== 'office-profile')).toEqual([]);

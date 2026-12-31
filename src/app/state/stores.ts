@@ -20,6 +20,13 @@ export class SettingsStore {
   async clearRecents(): Promise<void> { await api.clearRecents(); this.recents.set([]); }
 }
 
+/** Pages with work that is not saved yet. Docly asks before closing while there is any. */
+@Injectable({ providedIn: 'root' })
+export class Unsaved {
+  private readonly names = new Map<string, string>();
+  set(page: string, name: string): void { this.names.set(page, name); void api.setUnsaved([...this.names.values()].find(Boolean) ?? ''); }
+}
+
 export interface Toast { id: number; kind: 'ok' | 'bad' | 'info'; text: string; action?: { label: string; run: () => void } }
 @Injectable({ providedIn: 'root' })
 export class Toasts {

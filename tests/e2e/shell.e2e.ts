@@ -10,7 +10,7 @@ test.afterAll(async () => { const { errors } = h; await h.close(); expect(errors
 test('navigation reaches every section and shows the logo', async () => {
   const { page } = h;
   await expect(page).toHaveTitle('Docly');
-  for (const [nav, title] of [['Convert', 'Convert'], ['Organize PDF', 'Organize PDF'], ['Optimize', 'Compress PDF'], ['More tools', 'More tools'], ['Activity', 'Activity'], ['Settings', 'Settings'], ['Home', 'Drop files to get started']]) {
+  for (const [nav, title] of [['Convert', 'Convert'], ['Organize PDF', 'Organize PDF'], ['Annotate', 'Annotate PDF'], ['Optimize', 'Compress PDF'], ['More tools', 'More tools'], ['Activity', 'Activity'], ['Settings', 'Settings'], ['Home', 'Drop files to get started']]) {
     await page.click(`nav >> text="${nav}"`); await expect(page.locator('h1')).toHaveText(title); await expect(page.locator('nav a.on')).toContainText(nav);
   }
   const sizes = await page.$$eval('img[src^="logo"]', (l) => l.map((i) => [(i as HTMLImageElement).naturalWidth, (i as HTMLImageElement).width / (i as HTMLImageElement).height]));
@@ -31,6 +31,12 @@ test('dropping on Home suggests tools and hands the files over', async () => {
   await expect(page.locator('.chosen h2')).toHaveText('2 files'); await page.click('.suggest >> text=Merge PDFs');
   await expect(page.locator('li')).toHaveCount(2); await expect(page.locator('li').first()).toContainText('2 pages');
   await page.click('text="Clear"');
+});
+test('text of the interface can be selected and copied; buttons are not in the way', async () => {
+  const { page } = h; await go(h, '/settings');
+  const b = (await page.locator('h1').boundingBox())!; await page.mouse.move(b.x + 1, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + 200, b.y + b.height / 2, { steps: 5 }); await page.mouse.up();
+  await page.keyboard.press('Control+c'); expect((await h.app.evaluate(({ clipboard }) => clipboard.readText())).trim()).toBe('Settings');
+  expect(await page.evaluate(() => ['nav a', 'button'].map((q) => getComputedStyle(document.querySelector(q)!).userSelect))).toEqual(['none', 'none']);
 });
 test('refuses files a tool cannot use', async () => {
   const { page } = h; await go(h, '/tool/merge');
@@ -54,9 +60,10 @@ test('themes change every surface and settings survive a restart', async () => {
 test('a page cannot read files that were never chosen, and has no network', async () => {
   const r = await h.page.evaluate(async (p) => {
     const open = await window.docly.openPdf(p); const submit = await window.docly.submit([{ operation: 'pdf-to-text', inputs: [{ path: p }], options: { pages: '' } }]).then(() => 'ok', () => 'blocked');
-    const net = await fetch('https://example.com').then(() => 'ok', () => 'blocked'); return { open: open.ok, submit, net, node: typeof (window as any).require };
+    const net = await fetch('https://example.com').then(() => 'ok', () => 'blocked'); const image = await window.docly.submit([{ operation: 'annotate', inputs: [], options: { items: [{ kind: 'image', page: 1, x: 0, y: 0, width: 9, height: 9, path: p }] } }]).then(() => 'ok', () => 'blocked');
+    return { open: open.ok, submit, image, net, node: typeof (window as any).require };
   }, path.join(h.dir, 'never-chosen.pdf'));
-  expect(r).toEqual({ open: false, submit: 'blocked', net: 'blocked', node: 'undefined' });
+  expect(r).toEqual({ open: false, submit: 'blocked', image: 'blocked', net: 'blocked', node: 'undefined' });
   h.errors.length = 0; // The blocked request is reported in the console on purpose.
 });
 test('the interface comes back after a crash', async () => {

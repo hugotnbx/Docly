@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import type { PdfInfo } from '../../shared/contracts';
+import type { PageText, PdfInfo, TextLine } from '../../shared/contracts';
 import { DoclyError } from './core/errors';
 import { assertPdf } from './core/pdf-input';
 import { imageThumbnail } from './tools/images';
-import { pdfium } from './tools/pdfium';
+import { pdfium, type Char } from './tools/pdfium';
 
 /** Read-only access to documents for thumbnails and the viewer. */
 const known = new Map<string, { path: string; password?: string }>();
@@ -32,6 +32,23 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   const result = turn.then(work);
   turn = result.catch(() => {}).then(() => new Promise((r) => setImmediate(r)));
   return result;
+}
+
+/** Groups characters into lines in the order the PDF stores them, which is usually the reading order. */
+export function textLines(chars: Char[]): TextLine[] {
+  const lines: (TextLine & { baseline: number; bottom: number })[] = [];
+  for (const c of chars) {
+    let line = lines.at(-1);
+    const end = line?.edges.at(-1) ?? 0;
+    if (!line || Math.abs(line.baseline - c.baseline) > c.size * 0.3 || c.x < end - c.size || c.x > end + c.size * 1.6) {
+      if (!c.text.trim()) continue;
+      line = { chars: [], edges: [], x: c.x, y: c.y, height: 0, baseline: c.baseline, bottom: c.y + c.h };
+      lines.push(line);
+    }
+    line.chars.push(c.text); line.edges.push(Math.max(line.edges.at(-1) ?? line.x, c.x + c.w));
+    if (c.text.trim()) { line.y = Math.min(line.y, c.y); line.bottom = Math.max(line.bottom, c.y + c.h); }
+  }
+  return lines.map(({ chars: text, edges, x, y, bottom }) => ({ chars: text, edges, x, y, height: bottom - y }));
 }
 
 export const preview = {
@@ -61,6 +78,10 @@ export const preview = {
       const raw = doc.render(index, w, (w * size.height) / size.width);
       return await sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 4 } }).removeAlpha().webp({ quality: 88, effort: 1 }).toBuffer();
     } finally { doc.close(); }
+  }),
+  text: (docId: string, index: number): Promise<PageText> => inTurn(async () => {
+    const doc = await open(docId);
+    try { return doc.canCopy() ? { allowed: true, lines: textLines(doc.chars(index)) } : { allowed: false, lines: [] }; } finally { doc.close(); }
   }),
   image: (file: string, width: number) => imageThumbnail(file, Math.min(1600, Math.max(16, width))),
 };

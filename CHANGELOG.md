@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+- Annotate PDF: read a document page by page, and add text, images, pen and highlighter strokes, lines, arrows, rectangles and ellipses anywhere on it. Everything you add can be moved, resized, restyled and undone until you save. The original content is not redrawn.
+- 15 fonts for added text. Any part of a text can have its own font, size, colour, bold and italic.
+- The text of a PDF can be selected and copied in Annotate, unless its author forbids copying.
+
+### Changed
+- Text in the app can be selected with the mouse and copied.
+- Activity shows the 20 latest results, and older ones on request. The saved list of recent files keeps 10 entries instead of 30.
+
 ## 1.0.0
 
 First release.

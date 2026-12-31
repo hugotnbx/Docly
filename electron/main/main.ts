@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell, type 
 import { mkdirSync, readdirSync } from 'node:fs';
 import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, type FileInfo, type FileKind, type JobRequest, type Reply, type PdfInfo, type Settings } from '../../shared/contracts';
+import { IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, type Annotation, type FileInfo, type FileKind, type JobRequest, type PageText, type Reply, type PdfInfo, type Settings } from '../../shared/contracts';
 import { allow, allowTarget, describeFiles, isAllowed, isTargetAllowed } from './access';
 import { EngineError, EngineHost } from './engine-host';
 import { JobQueue } from './jobs';
@@ -19,7 +19,7 @@ process.on('uncaughtException', (e) => log('error', 'uncaught', e));
 process.on('unhandledRejection', (e) => log('error', 'unhandled rejection', e));
 
 let win: BrowserWindow | undefined;
-/** Name of the document with unsaved page edits, if any. */
+/** Name of the document with unsaved changes, if any. */
 let unsaved = '';
 const worker = new EngineHost('worker');
 const viewer = new EngineHost('preview');
@@ -70,7 +70,7 @@ async function start(): Promise<void> {
   win.on('close', (e) => {
     const ask = (message: string, detail: string, stay: string, leave: string) => dialog.showMessageBoxSync(win!, { type: 'question', title: 'Docly', message, detail, buttons: [stay, leave], defaultId: 0, cancelId: 0, noLink: true }) === 1;
     if (queue.busy && !ask('Docly is still working', 'If you close it now, unfinished files are discarded. Your originals are not affected.', 'Keep working', 'Close anyway')) return e.preventDefault();
-    if (unsaved && !ask(`“${unsaved}” has unsaved changes`, 'If you close Docly now, your page edits are lost. The original file stays as it is.', 'Keep editing', 'Discard and close')) e.preventDefault();
+    if (unsaved && !ask(`“${unsaved}” has unsaved changes`, 'If you close Docly now, your changes are lost. The original file stays as it is.', 'Keep editing', 'Discard and close')) e.preventDefault();
   });
   win.webContents.on('render-process-gone', (_e, d) => {
     log('error', 'interface stopped', d);
@@ -135,11 +135,13 @@ function registerIpc(): void {
       return { ok: false, error: e instanceof EngineError ? e.error : { code: 'internal', message: 'This file could not be opened.' } };
     }
   });
+  handle('page-text', (docId: string, index: number): Promise<PageText> => viewer.text(docId, index).catch(() => ({ allowed: true, lines: [] })));
   handle('submit', (requests: JobRequest[]) => {
     const s = getSettings();
     return queue.submit(requests.map((r) => {
-      const image = (r.options as { imagePath?: string }).imagePath;
-      if (!r.inputs.every((i) => isAllowed(i.path)) || (image && !isAllowed(image))) throw new Error('File was not selected by the user');
+      const { imagePath, items = [] } = r.options as { imagePath?: string; items?: Annotation[] };
+      const images = [...(imagePath ? [imagePath] : []), ...items.flatMap((a) => (a.kind === 'image' ? [a.path] : []))];
+      if (![...r.inputs.map((i) => i.path), ...images].every(isAllowed)) throw new Error('File was not selected by the user');
       if (r.outputFile && !isTargetAllowed(r.outputFile)) throw new Error('Output was not selected by the user');
       const chosen = r.outputDir && (isTargetAllowed(r.outputDir) || r.outputDir === s.outputFolder) ? r.outputDir : undefined;
       return { ...r, outputDir: chosen ?? (s.outputMode === 'folder' && s.outputFolder ? s.outputFolder : undefined) };

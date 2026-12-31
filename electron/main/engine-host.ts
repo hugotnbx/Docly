@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { utilityProcess, type UtilityProcess } from 'electron';
-import type { JobError, JobRequest, JobResult, PdfInfo } from '../../shared/contracts';
+import type { JobError, JobRequest, JobResult, PageText, PdfInfo } from '../../shared/contracts';
 import type { EngineReply, EngineRequest } from '../../shared/engine-protocol';
 import { log } from './logger';
 import { paths } from './paths';
@@ -19,7 +19,7 @@ export class EngineHost {
 
   private process(): UtilityProcess {
     if (this.child) return this.child;
-    const config = JSON.stringify({ vendorDir: paths.vendor(), wasmDir: paths.wasm(), tempDir: paths.temp() });
+    const config = JSON.stringify({ vendorDir: paths.vendor(), wasmDir: paths.wasm(), tempDir: paths.temp(), fontsDir: paths.fonts() });
     const child = utilityProcess.fork(paths.engine(), [config], { serviceName: `Docly ${this.name}`, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stderr?.on('data', (d) => log('warn', `[${this.name}]`, String(d).trim()));
     child.stdout?.on('data', () => {});
@@ -56,6 +56,7 @@ export class EngineHost {
   cancel(id: string): void { this.child?.postMessage({ id, type: 'cancel' }); }
   open(path: string, password?: string) { return this.send<PdfInfo>({ type: 'open', path, password }); }
   page(docId: string, index: number, width: number) { return this.send<Uint8Array>({ type: 'page', docId, index, width }); }
+  text(docId: string, index: number) { return this.send<PageText>({ type: 'text', docId, index }); }
   image(path: string, width: number) { return this.send<Uint8Array>({ type: 'image', path, width }); }
   /** Starts the process ahead of the first file, which would otherwise wait for it. */
   async warm(): Promise<void> { await this.send({ type: 'warm' }).catch((e) => log('warn', `${this.name} engine did not warm up`, e)); }

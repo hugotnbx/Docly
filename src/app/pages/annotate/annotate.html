@@ -1,0 +1,91 @@
+@if (!s.pdf()) {
+  <div class="start">
+    <header><button class="btn subtle icon" aria-label="Back" (click)="back()"><app-icon name="back" /></button><div><h1>Annotate PDF</h1><p class="muted">Read a PDF, and add text, images and drawings anywhere on its pages.</p></div></header>
+    <button class="empty" [appDrop]="['pdf']" (dropped)="receive($event)" (click)="browse()">
+      @if (loading()) { <span class="spinner"></span> } @else { <span class="fan"><i></i><i></i><i><app-icon name="pen" [size]="26" /></i></span> }
+      <h2>Drop a PDF here</h2><p class="muted">or <span class="t-accent">choose one from your computer</span></p>
+    </button>
+  </div>
+} @else {
+  <div class="toolbar" role="toolbar" aria-label="Document">
+    <button class="btn subtle icon" title="Close document" aria-label="Close document" (click)="close()"><app-icon name="back" /></button>
+    <div class="title"><b class="ellipsis" [title]="s.pdf()!.path">{{ s.pdf()!.name }}@if (s.dirty()) { <span class="dot" title="Unsaved changes"></span> }</b><small class="muted">{{ plural(pages().length, 'page') }}</small></div>
+    <span class="grow"></span>
+    <label class="jump small muted">Page <input #n class="input" aria-label="Page number" inputmode="numeric" [value]="pageNumber()" (change)="goTo(+n.value); n.value = '' + pageNumber()" (focus)="n.select()" /> of {{ pages().length }}</label>
+    <span class="sep"></span>
+    <button class="btn subtle icon" title="Zoom out (Ctrl+−)" aria-label="Zoom out" (click)="zoomTo(scale() / 1.25)"><app-icon name="zoomOut" /></button><button class="btn subtle pct" title="Fit to width (Ctrl+0)" (click)="fit()">{{ (scale() * 75).toFixed(0) }}%</button><button class="btn subtle icon" title="Zoom in (Ctrl++)" aria-label="Zoom in" (click)="zoomTo(scale() * 1.25)"><app-icon name="zoomIn" /></button>
+    <span class="sep"></span>
+    <button class="btn subtle icon" [title]="s.undoLabel() ? 'Undo ' + s.undoLabel() + ' (Ctrl+Z)' : 'Undo'" aria-label="Undo" [disabled]="!s.undoLabel()" (click)="undo()"><app-icon name="undo" /></button>
+    <button class="btn subtle icon" [title]="s.redoLabel() ? 'Redo ' + s.redoLabel() + ' (Ctrl+Y)' : 'Redo'" aria-label="Redo" [disabled]="!s.redoLabel()" (click)="redo()"><app-icon name="redo" /></button>
+    <span class="sep"></span>
+    <button class="btn primary" [disabled]="saving() || (!s.items().length && !draft())" (click)="save()">@if (saving()) { <span class="spinner"></span> } @else { <app-icon name="save" /> }Save as…</button>
+  </div>
+  <div class="toolbar second" role="toolbar" aria-label="Drawing tools">
+    @for (t of tools; track t.id) { <button class="btn subtle icon tool" [class.on]="tool() === t.id" [attr.aria-pressed]="tool() === t.id" [title]="t.label + ' (' + t.key + ')'" [attr.aria-label]="t.label" (click)="choose(t.id)"><app-icon [name]="t.icon" /></button> }
+    <button class="btn subtle icon tool" title="Image…" aria-label="Image" (click)="addImage()"><app-icon name="imageAdd" /></button>
+    <span class="sep"></span>
+    @if (panel(); as p) {
+      @if (p.kind === 'text') {
+        <div class="drop"><button class="btn font" aria-haspopup="menu" aria-label="Font" title="Font" [attr.aria-expanded]="fontMenu()" (mousedown)="$event.preventDefault()" (click)="$event.stopPropagation(); openFonts()"><span class="ellipsis">{{ FONTS[p.font].name }}</span><app-icon name="chevronDown" [size]="12" /></button>
+          @if (fontMenu()) { <div class="menu fonts" role="menu" (mousedown)="$event.preventDefault()">
+            @for (g of fontGroups; track $index) { @if ($index) { <hr /> } @for (f of g; track f) { <button role="menuitemradio" [attr.aria-checked]="f === p.font" [class.on]="f === p.font" (click)="$event.stopPropagation(); setFont(f)"><span [style.font-family]="family(f)">{{ FONTS[f].name }}</span><small>{{ FONTS[f].hint }}</small></button> } }
+          </div> }</div>
+        <input class="input size" type="number" aria-label="Text size" title="Text size" min="4" max="400" [value]="p.size" (input)="setSize($any($event.target).value)" />
+        <button class="btn subtle icon tool" title="Bold" aria-label="Bold" [class.on]="p.bold" [attr.aria-pressed]="p.bold" (mousedown)="$event.preventDefault()" (click)="style({ bold: !p.bold })"><app-icon name="bold" /></button>
+        <button class="btn subtle icon tool" title="Italic" aria-label="Italic" [class.on]="p.italic" [attr.aria-pressed]="p.italic" [disabled]="!hasItalic(p.font)" (mousedown)="$event.preventDefault()" (click)="style({ italic: !p.italic })"><app-icon name="italic" /></button>
+      } @else {
+        <input class="thick" type="range" aria-label="Thickness" title="Thickness" min="1" [max]="p.max" [value]="p.width" [style.--fill.%]="((p.width - 1) / (p.max - 1)) * 100" (input)="style({ width: +$any($event.target).value })" /><span class="small muted pt">{{ p.width }} pt</span>
+      }
+      <span class="swatches" role="group" aria-label="Colour">
+        @for (c of p.kind === 'draw' && p.marker ? markers : colors; track c) { <button class="swatch" [class.on]="p.color === c" [style.background]="c" [attr.aria-label]="'Colour ' + c" [attr.aria-pressed]="p.color === c" (mousedown)="$event.preventDefault()" (click)="style({ color: c })"></button> }
+        <input type="color" aria-label="Other colour" title="Other colour" [value]="p.color" (input)="style({ color: $any($event.target).value }, true)" />
+      </span>
+    }
+    <span class="grow"></span>
+    @if (s.current()) {
+      <button class="btn subtle icon" title="Duplicate (Ctrl+D)" aria-label="Duplicate" (click)="duplicate()"><app-icon name="copy" /></button>
+      <button class="btn subtle icon danger" title="Delete (Del)" aria-label="Delete" (click)="remove()"><app-icon name="delete" /></button>
+    } @else if (s.texts.page() !== undefined) { <button class="btn subtle" title="Copy (Ctrl+C)" (mousedown)="$event.preventDefault()" (click)="copyText()"><app-icon name="copy" />Copy text</button>
+    } @else { <span class="muted small hint">{{ draft() ? 'Press Esc when done' : tool() === 'select' ? 'Drag over text to copy it' : tool() === 'text' ? 'Click where the text should start' : 'Drag on the page to draw' }}</span> }
+  </div>
+  <div class="area" [appDrop]="['image']" (dropped)="place($event)">
+    <div class="pages" #area (scroll)="scrolled()" (wheel)="wheel($event)" (pointerdown)="$event.target === $event.currentTarget && commit()">
+      @for (p of pages(); track $index; let i = $index) {
+        <div class="page" [attr.data-page]="i + 1" [style.width.px]="p.width * scale()" [style.height.px]="p.height * scale()" (dragover)="over($event, i)">
+          <img loading="lazy" draggable="false" [src]="url(i)" [alt]="'Page ' + (i + 1)" (load)="s.texts.load(s.pdf()!.docId, i)" />
+          @let items = itemsOn(i);
+          <!-- A layer of its own, blended with the page: marker colour must not cover the text. -->
+          <svg class="marks" [attr.viewBox]="'0 0 ' + p.width + ' ' + p.height">@for (m of items; track m.uid) { @if (isMarker(m)) { <path [attr.d]="path(m)" [attr.stroke]="m.color" [attr.stroke-width]="m.width" /> } }</svg>
+          <svg class="ink" [attr.data-tool]="tool()" [attr.viewBox]="'0 0 ' + p.width + ' ' + p.height" (pointerdown)="down($event, i)" (mousedown)="$event.preventDefault()" (pointermove)="move($event, i)" (pointerup)="up($event)" (pointercancel)="up($event)" [class.over-text]="overText()" (dblclick)="double($event, i)">
+            @if (s.texts.page() === i) { @for (b of s.texts.boxes(); track $index) { <rect class="marked" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" /> } }
+            @for (m of items; track m.uid) {
+              <g class="item" [class.current]="m.uid === s.selected()" [attr.data-uid]="m.uid" [attr.data-kind]="m.kind === 'draw' ? m.shape : m.kind">
+                @switch (m.kind) {
+                  @case ('draw') { @if (!isMarker(m)) { <path [attr.d]="path(m)" [attr.stroke]="m.color" [attr.stroke-width]="m.width" /> } <path class="hit" [attr.d]="path(m)" [attr.stroke-width]="m.width + 8 / scale()" /> }
+                  @case ('image') { <image [attr.href]="picture(m.path)" [attr.x]="m.x" [attr.y]="m.y" [attr.width]="m.width" [attr.height]="m.height" preserveAspectRatio="none" /> }
+                  @case ('text') {
+                    @let b = box(m);
+                    <rect class="hit" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" />
+                    @for (l of parts(m); track $index) { <text [attr.x]="l.x" [attr.y]="l.y" [attr.font-family]="family(l.font)" [attr.font-size]="l.size" [attr.font-weight]="l.bold ? 700 : 400" [attr.font-style]="l.italic ? 'italic' : 'normal'" [attr.fill]="l.color">{{ l.text }}</text> }
+                  }
+                }
+              </g>
+            }
+            @if (frame(); as f) { @if (f.page === i) {
+              @if (f.grip) { <rect class="grip" data-grip [attr.stroke-width]="10 / scale()" [attr.x]="f.x" [attr.y]="f.y" [attr.width]="f.width" [attr.height]="f.height" /> }
+              <rect class="frame-line" [class.typing]="f.typing" [attr.x]="f.x" [attr.y]="f.y" [attr.width]="f.width" [attr.height]="f.height" />
+              @for (d of f.handles; track d.id) { <circle class="handle" [attr.data-handle]="d.id" [style.cursor]="d.cursor" [attr.cx]="d.x" [attr.cy]="d.y" [attr.r]="5.5 / scale()" /> }
+            } }
+          </svg>
+          @if (draft(); as t) { @if (t.page === i) {
+            <app-rich-text [scale]="scale()" (changed)="typed($event)" (finished)="finish($event)"
+              [style.left.px]="t.x * scale()" [style.top.px]="t.y * scale()" [style.width]="t.width ? t.width * scale() + 'px' : 'max-content'" [style.max-width.px]="(t.width || room(t)) * scale()" />
+          } }
+        </div>
+      }
+    </div>
+    <div class="drop-hint"><app-icon name="imageAdd" [size]="32" /><b>Drop images onto the page</b></div>
+  </div>
+}
+<app-dialog #pw heading="Password required"><div class="body"><p class="muted">“{{ pending() ? nameOf(pending()!) : '' }}” is protected. Enter its password to open it.</p><app-password action="Open" (entered)="load(pending()!, $event)" />@if (passwordError()) { <p class="small t-bad">{{ passwordError() }}</p> }</div></app-dialog>
+<app-dialog #discard heading="Discard your changes?"><div class="body"><p class="muted">“{{ s.pdf()?.name }}” has changes that are not saved. The original file stays as it is.</p><div class="actions"><button class="btn" (click)="discard.close()">Keep editing</button><button class="btn primary" (click)="confirmDiscard()">Discard</button></div></div></app-dialog>

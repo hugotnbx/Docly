@@ -21,7 +21,7 @@ export function workspace() {
   const temp = path.join(dir, 'engine-temp');
   const out = path.join(dir, 'out');
   mkdirSync(temp); mkdirSync(out);
-  configure({ vendorDir: path.join(root, 'vendor'), wasmDir: path.join(root, 'node_modules/@embedpdf/pdfium/dist'), tempDir: temp });
+  configure({ vendorDir: path.join(root, 'vendor'), wasmDir: path.join(root, 'node_modules/@embedpdf/pdfium/dist'), fontsDir: path.join(root, 'resources/fonts'), tempDir: temp });
   afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
   return { dir, temp, out, leftovers: () => readdirSync(temp).filter((f) => f !== 'office-profile') };
 }

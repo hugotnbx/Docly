@@ -10,6 +10,7 @@ const icons = {
   merge: 'merge', split: 'split_horizontal', grid: 'grid', rotateRight: 'arrow_rotate_clockwise', rotateLeft: 'arrow_rotate_counterclockwise', compress: 'arrow_minimize_vertical', watermark: 'drop', number: 'number_symbol', header: 'document_header_footer', tag: 'tag', lock: 'lock_closed', unlock: 'lock_open',
   add: 'add', delete: 'delete', copy: 'copy', close: 'dismiss', check: 'checkmark', checkCircle: 'checkmark_circle:filled', error: 'error_circle:filled', warning: 'warning', info: 'info', folder: 'folder_open', open: 'open', save: 'save', undo: 'arrow_undo', redo: 'arrow_redo', up: 'arrow_up', down: 'arrow_down', left: 'chevron_left', right: 'chevron_right', chevronDown: 'chevron_down',
   zoomIn: 'zoom_in', zoomOut: 'zoom_out', drag: 're_order_dots_vertical', retry: 'arrow_clockwise', stop: 'record_stop', eye: 'eye', eyeOff: 'eye_off', extract: 'document_arrow_right', insert: 'document_add', blank: 'document', replace: 'document_sync', selectAll: 'select_all_on', upload: 'arrow_upload', shield: 'shield_checkmark', sun: 'weather_sunny', moon: 'weather_moon', monitor: 'desktop', back: 'arrow_left', broom: 'broom', more: 'more_horizontal', sparkle: 'sparkle',
+  cursor: 'cursor', text: 'text_t', pen: 'pen', highlighter: 'highlight', line: 'line', arrow: 'arrow_up_right', rectangle: 'rectangle_landscape', ellipse: 'oval', imageAdd: 'image_add', bold: 'text_bold', italic: 'text_italic',
 };
 const out = {};
 for (const [name, spec] of Object.entries(icons)) {

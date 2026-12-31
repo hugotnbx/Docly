@@ -6,7 +6,7 @@ import { PDFDocument, StandardFonts } from '@cantoo/pdf-lib';
 import { writeFile } from 'node:fs/promises';
 import { root, type Harness } from './app';
 
-configure({ vendorDir: path.join(root, 'vendor'), wasmDir: path.join(root, 'node_modules/@embedpdf/pdfium/dist'), tempDir: path.join(root, 'tests/.tmp') });
+configure({ vendorDir: path.join(root, 'vendor'), wasmDir: path.join(root, 'node_modules/@embedpdf/pdfium/dist'), fontsDir: path.join(root, 'resources/fonts'), tempDir: path.join(root, 'tests/.tmp') });
 export async function pages(file: string, password?: string) {
   const d = (await pdfium()).open(file, password);
   try { return Array.from({ length: d.pageCount }, (_, i) => ({ text: d.text(i).trim(), rotation: d.rotation(i) })); } finally { d.close(); }
@@ -29,7 +29,7 @@ export async function dropFiles(page: Page, selector: string, files: string[], h
   await page.evaluate(([sel, only]) => {
     const dt = new DataTransfer();
     for (const f of (document.querySelector('#test-input') as HTMLInputElement).files!) dt.items.add(f);
-    const target = document.querySelector(sel as string)!;
-    for (const type of only ? ['dragenter', 'dragover'] : ['dragenter', 'dragover', 'drop']) target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }));
+    const target = document.querySelector(sel as string)!, r = target.getBoundingClientRect();
+    for (const type of only ? ['dragenter', 'dragover'] : ['dragenter', 'dragover', 'drop']) target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
   }, [selector, hover] as const);
 }

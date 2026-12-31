@@ -1,7 +1,7 @@
 import type { FileKind, OperationId, OperationOptions, Settings } from '../../../shared/contracts';
 import type { IconName } from '../ui/icons';
 
-export type Category = 'convert' | 'organize' | 'optimize' | 'tools';
+export type Category = 'convert' | 'organize' | 'annotate' | 'optimize' | 'tools';
 export interface Tool {
   id: OperationId | 'editor';
   title: string;
@@ -25,6 +25,7 @@ export const TOOLS: Tool[] = [
   { id: 'merge', title: 'Merge PDFs', text: 'Combine several documents into one, in the order you choose.', icon: 'merge', category: 'organize', accepts: ['pdf'], action: 'Merge', mode: 'together', sortable: true, formats: 'PDF' },
   { id: 'split', title: 'Split PDF', text: 'Cut a document into ranges, equal parts or single pages.', icon: 'split', category: 'organize', accepts: ['pdf'], action: 'Split', mode: 'each', formats: 'PDF' },
   { id: 'rotate', title: 'Rotate pages', text: 'Turn pages, or make every page portrait or landscape.', icon: 'rotateRight', category: 'organize', accepts: ['pdf'], action: 'Rotate', mode: 'each', formats: 'PDF' },
+  { id: 'annotate', title: 'Annotate PDF', text: 'Read a PDF and add text, images and drawings anywhere on its pages.', icon: 'pen', category: 'annotate', accepts: ['pdf'], action: 'Open', mode: 'together', formats: 'PDF' },
   { id: 'compress', title: 'Compress PDF', text: 'Make files smaller for email and the web while keeping them readable.', icon: 'compress', category: 'optimize', accepts: ['pdf'], action: 'Compress', mode: 'each', formats: 'PDF' },
   { id: 'watermark', title: 'Watermark', text: 'Stamp text or an image across your pages.', icon: 'watermark', category: 'tools', accepts: ['pdf'], action: 'Add watermark', mode: 'each', formats: 'PDF' },
   { id: 'page-numbers', title: 'Page numbers', text: 'Number pages in the style and corner you like.', icon: 'number', category: 'tools', accepts: ['pdf'], action: 'Add page numbers', mode: 'each', formats: 'PDF' },
@@ -34,7 +35,9 @@ export const TOOLS: Tool[] = [
   { id: 'unlock', title: 'Unlock', text: 'Remove the password from a PDF when you know it.', icon: 'unlock', category: 'tools', accepts: ['pdf'], action: 'Remove password', mode: 'each', formats: 'PDF' },
 ];
 export const toolById = (id: string) => TOOLS.find((t) => t.id === id);
-export const toolLink = (t: Tool) => (t.id === 'editor' ? '/editor' : `/tool/${t.id}`);
+/** Tools that show the document itself instead of a list of files. */
+export const hasOwnPage = (t: Tool) => t.id === 'editor' || t.id === 'annotate';
+export const toolLink = (t: Tool) => (hasOwnPage(t) ? `/${t.id}` : `/tool/${t.id}`);
 
 export function defaultOptions(id: OperationId, s: Settings): OperationOptions[OperationId] {
   const all: OperationOptions = {
@@ -42,7 +45,7 @@ export function defaultOptions(id: OperationId, s: Settings): OperationOptions[O
     'office-to-pdf': { sheetPerPage: false, pdfA: false },
     'pdf-to-images': { format: 'jpg', dpi: s.dpi, quality: s.imageQuality, pages: '', combine: false },
     'pdf-to-text': { pages: '' }, 'pdf-to-docx': { pages: '', includeImages: true },
-    merge: {}, split: { mode: 'ranges', ranges: [''], every: 2 }, assemble: { pages: [] }, compress: { level: s.compression },
+    merge: {}, split: { mode: 'ranges', ranges: [''], every: 2 }, assemble: { pages: [] }, annotate: { items: [] }, compress: { level: s.compression },
     watermark: { type: 'text', text: 'CONFIDENTIAL', imagePath: '', color: '#d13438', opacity: 0.25, angle: 45, scale: 70, position: 'center', behind: false, pages: '' },
     'page-numbers': { format: '{n}', position: 'bottom-center', startAt: 1, skipFirst: false, fontSize: 10, marginMm: 10, color: '#333333' },
     'header-footer': { header: ['', '', ''], footer: ['', '', ''], fontSize: 9, marginMm: 10, color: '#444444' },

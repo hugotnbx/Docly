@@ -58,12 +58,13 @@ Each release includes `SHA256SUMS.txt`, so you can check that a download is inta
 |---|---|
 | Convert | Images to PDF, documents to PDF, PDF to images, PDF to Word, PDF to text |
 | Organize | Page editor (reorder, rotate, delete, duplicate, insert, replace, extract), merge, split, rotate |
+| Annotate | Read a PDF, copy its text, and add text in 15 fonts, images, pen and highlighter strokes, arrows and shapes anywhere on its pages |
 | Optimize | Compress, with the size before and after |
 | More tools | Watermark, page numbers, header and footer, document info, protect, unlock |
 
 You can drop files anywhere, process many at once, follow each file, cancel, and retry the ones that failed. The theme follows the system, or can be set to light or dark.
 
-**Your originals are safe.** Docly writes new files next to them and never replaces an existing file, unless you pick that file in the page editor's Save dialog and confirm.
+**Your originals are safe.** Docly writes new files next to them and never replaces an existing file, unless you pick that file in the Save dialog of the page editor or Annotate and confirm.
 
 ### Supported formats
 
@@ -79,7 +80,9 @@ You can drop files anywhere, process many at once, follow each file, cancel, and
 
 - No text recognition (OCR): a scanned PDF has no text to extract or turn into Word.
 - PDF files over 2 GB are refused.
-- Watermarks, page numbers and headers cannot show Chinese, Japanese, Korean or emoji characters.
+- Annotations become part of the page when you save. They can no longer be moved or removed afterwards, so keep the original.
+- Annotate offers the fonts that come with Docly, not those installed on your computer. Text is copied from one page at a time.
+- Added text, watermarks, page numbers and headers cannot show Chinese, Japanese, Korean or emoji characters.
 - Merging keeps the bookmarks of the first file only.
 - Any edit invalidates a digital signature. Docly says so when it happens.
 - HEIC uses the HEVC codec, which is covered by patents in some countries.

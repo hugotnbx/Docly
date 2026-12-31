@@ -16,6 +16,7 @@ asarUnpack: ['node_modules/sharp/**', 'node_modules/@img/**', 'node_modules/libh
 extraResources:
   - { from: vendor/qpdf, to: vendor/qpdf }
   - { from: vendor/libreoffice, to: vendor/libreoffice }
+  - { from: resources/fonts, to: fonts }
   - { from: THIRD_PARTY_NOTICES.txt, to: THIRD_PARTY_NOTICES.txt }
 electronLanguages: [en-US]
 electronFuses:

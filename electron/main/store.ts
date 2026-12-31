@@ -54,17 +54,19 @@ export function setSettings(patch: Partial<Settings>): Settings {
   return settings;
 }
 
+/** More than Home shows, so that the list stays full when an entry is replaced. */
+const RECENTS = 10;
 let recents: RecentItem[] | undefined;
 export function getRecents(): RecentItem[] {
   if (!recents) {
     const raw = readJson('recents.json');
-    recents = Array.isArray(raw) ? raw.filter((r) => r && typeof r.path === 'string' && typeof r.title === 'string').slice(0, 30) : [];
+    recents = Array.isArray(raw) ? raw.filter((r) => r && typeof r.path === 'string' && typeof r.title === 'string').slice(0, RECENTS) : [];
   }
   return recents;
 }
 export function addRecent(item: RecentItem): void {
   if (!getSettings().showRecents) return;
-  recents = [item, ...getRecents().filter((r) => r.path !== item.path)].slice(0, 30);
+  recents = [item, ...getRecents().filter((r) => r.path !== item.path)].slice(0, RECENTS);
   writeJson('recents.json', recents);
 }
 export function clearRecents(): void { recents = []; writeJson('recents.json', []); }

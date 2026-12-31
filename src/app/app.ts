@@ -21,6 +21,7 @@ export class App {
     { label: 'Home', link: '/', icon: 'home', key: 'home' },
     { label: 'Convert', link: '/category/convert', icon: 'convert', key: 'convert' },
     { label: 'Organize PDF', link: '/category/organize', icon: 'organize', key: 'organize' },
+    { label: 'Annotate', link: '/annotate', icon: 'pen', key: 'annotate' },
     { label: 'Optimize', link: '/tool/compress', icon: 'optimize', key: 'optimize' },
     { label: 'More tools', link: '/category/tools', icon: 'tools', key: 'tools' },
   ];

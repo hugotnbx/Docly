@@ -5,7 +5,9 @@ import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from '@cantoo/
 import { fontPath } from './config';
 import { DoclyError } from './errors';
 import { breathe, checkCancelled, type OpContext } from './operation';
+import { qpdfRange } from './pages';
 import { withPdf, type PreparedPdf } from './pdf-input';
+import type { TrimArea } from '../tools/pdfium';
 import { qpdf } from '../tools/qpdf';
 
 export const MM = 72 / 25.4;
@@ -17,14 +19,14 @@ export function parseColor(hex: string): RGB {
 }
 
 /** Embeds the bundled Unicode font (Latin, Greek, Cyrillic, Hebrew). */
-export async function embedFont(doc: PDFDocument, texts: string[], bold = false): Promise<PDFFont> {
-  const bytes = await readFile(fontPath(bold ? 'LiberationSans-Bold.ttf' : 'LiberationSans-Regular.ttf'));
+export async function embedFont(doc: PDFDocument, texts: string[], file = 'LiberationSans-Regular.ttf', own = false): Promise<PDFFont> {
+  const bytes = await readFile(fontPath(file, own));
   doc.registerFontkit(fontkit as unknown as Parameters<PDFDocument['registerFontkit']>[0]);
-  const font = await doc.embedFont(bytes, { subset: true });
+  const font = await doc.embedFont(bytes, { subset: true, features: { liga: false } });
   const known = new Set(font.getCharacterSet());
   const missing = [...new Set(texts.join(''))].filter((c) => !known.has(c.codePointAt(0)!) && !/\s/.test(c));
   if (missing.length) {
-    throw new DoclyError('unsupported', `These characters cannot be written on the page: ${missing.slice(0, 10).join(' ')}`, 'Emoji and some non-European scripts are not supported here.');
+    throw new DoclyError('unsupported', `These characters cannot be written in this font: ${missing.slice(0, 10).join(' ')}`, 'Remove them, or use another font if you can choose one. Emoji are not supported.');
   }
   return font;
 }
@@ -35,24 +37,24 @@ export async function embedFont(doc: PDFDocument, texts: string[], bold = false)
  */
 export async function stampPdf(
   ctx: OpContext, pdf: PreparedPdf,
-  draw: (overlay: PDFDocument) => Promise<(page: PDFPage, index: number, size: { width: number; height: number }) => void>,
-  behind = false,
+  draw: (overlay: PDFDocument) => Promise<(page: PDFPage, index: number, area: TrimArea) => void>,
+  { behind = false, pages }: { behind?: boolean; /** 1-based. Missing means every page. */ pages?: number[] } = {},
 ): Promise<string> {
   const overlay = await PDFDocument.create();
   const paint = await draw(overlay);
+  const targets = pages ? [...new Set(pages)].sort((a, b) => a - b).map((p) => p - 1) : Array.from({ length: pdf.pageCount }, (_, i) => i);
   await withPdf(pdf.file, async (doc) => {
-    for (let i = 0; i < doc.pageCount; i++) {
+    for (const [n, i] of targets.entries()) {
       checkCancelled(ctx.signal);
-      const size = doc.trimSize(i);
-      const page = overlay.addPage([size.width, size.height]);
-      paint(page, i, size);
-      if (i % 25 === 0) { ctx.progress(0.1 + (0.5 * i) / doc.pageCount, `Page ${i + 1} of ${doc.pageCount}`); await breathe(); }
+      const area = doc.trimArea(i);
+      paint(overlay.addPage([area.width, area.height]), i, area);
+      if (n % 25 === 0) { ctx.progress(0.1 + (0.5 * n) / targets.length, `Page ${i + 1} of ${doc.pageCount}`); await breathe(); }
     }
   });
   const overlayFile = path.join(ctx.workDir, 'overlay.pdf');
   await writeFile(overlayFile, await overlay.save());
   ctx.progress(0.7, 'Applying to the document');
   const out = path.join(ctx.workDir, 'stamped.pdf');
-  await qpdf([pdf.file, behind ? '--underlay' : '--overlay', overlayFile, '--', out], ctx.signal);
+  await qpdf([pdf.file, behind ? '--underlay' : '--overlay', overlayFile, ...(pages ? [`--to=${qpdfRange(targets.map((i) => i + 1))}`] : []), '--', out], ctx.signal);
   return out;
 }

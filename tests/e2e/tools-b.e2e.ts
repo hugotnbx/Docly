@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { launch, type Harness } from './app';
@@ -39,4 +39,10 @@ test('originals that disappear are reported clearly; activity and recents list t
   writeFileSync(gone, ''); await run(); await expect(outcome()).toContainText('empty');
   await page.click('nav >> text=Activity'); await expect(page.locator('h1')).toHaveText('Activity'); await expect(page.locator('li')).toHaveCount(8); await page.click('text="Clear finished"'); await expect(page.locator('h2')).toHaveText('Nothing here yet');
   await page.click('nav >> text=Home'); await expect(page.locator('.recent')).toHaveCount(6); await expect(page.locator('.recent').first()).toContainText('one - info');
+});
+test('activity shows the latest work first, and the saved list of recent files stays short', async () => {
+  const { page } = h; const files = await Promise.all(Array.from({ length: 22 }, (_, i) => makePdf(f(`many ${i + 1}.pdf`), 'M', 1)));
+  await go(h, '/tool/rotate'); if (await page.getByText('Clear', { exact: true }).count()) await page.click('text="Clear"'); await h.pick(files); await page.click('.empty'); await expect(page.locator('li')).toHaveCount(22); await run(); await expect(outcome()).toContainText('22 files created');
+  await page.click('nav >> text=Activity'); await expect(page.locator('li')).toHaveCount(20); await page.click('text="Show 2 older"'); await expect(page.locator('li')).toHaveCount(22);
+  expect(JSON.parse(readFileSync(f('profile/recents.json'), 'utf8'))).toHaveLength(10);
 });

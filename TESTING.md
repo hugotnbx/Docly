@@ -25,6 +25,12 @@ The packaged test that Linux skips reads the name and icon stored in `Docly.exe`
 
 One end-to-end run showed a compression as failed and did not fail again in 20 repeats. Its message matched a flaw found in the code: a finished job was reported as failed when the list of recent files could not be written. That is fixed and has its own test. The log of the failing run was gone, so the link is very likely but not proven.
 
+### Annotate (added for 1.1.0)
+
+The engine tests place text, pictures and drawings and measure where they appear in the saved PDF, on normal, turned and trimmed pages. The interface tests compare a screenshot of the page with the saved PDF. They also cover moving, resizing, undo, long text, dropped images, replacing the original, a 1,500-page document, typing straight after a click, styling part of a text, every font, and copying the document's text.
+
+On Windows, 132 of 132 engine tests, 38 of 38 interface tests and 5 of 5 tests of the packaged app passed on 31 December 2026.
+
 ### Large files, in the packaged app
 
 Test PC: Windows 11, 8 logical processors, 32 GB of memory. The PDF is 305 MB with 49 full-page photos. Memory is the highest total of all Docly processes and counts shared memory more than once.
@@ -53,6 +59,7 @@ A 1,500-page PDF is also opened, edited and saved in the end-to-end tests.
 
 - The installer's own windows. The tests install silently, on Windows Server 2025 rather than Windows 11.
 - Linux distributions other than Ubuntu 24.04, and Linux on a real desktop. The tests use a virtual screen.
+- Annotating with a pen or a touch screen. The tests use a mouse.
 - Dragging from the real Explorer or a Linux file manager. Tests send the same events, with real files.
 - The system's file dialogs themselves. Tests supply the answer they would give.
 - Opening converted files in Microsoft Word. LibreOffice opens them correctly.

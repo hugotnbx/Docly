@@ -32,7 +32,7 @@ export const watermark: Operation<'watermark'> = {
     const file = await stampPdf(ctx, pdf, async (overlay) => {
       let font: PDFFont | undefined;
       let image: PDFImage | undefined;
-      if (o.type === 'text') font = await embedFont(overlay, [text], true);
+      if (o.type === 'text') font = await embedFont(overlay, [text], 'LiberationSans-Bold.ttf');
       else {
         const img = await loadImage(o.imagePath);
         image = await overlay.embedPng(await img.frame(0).resize(2000, 2000, { fit: 'inside', withoutEnlargement: true }).toColourspace('srgb').png().toBuffer());
@@ -61,7 +61,7 @@ export const watermark: Operation<'watermark'> = {
           draw(p.x + box.width / 2, p.y + box.height / 2);
         }
       };
-    }, o.behind);
+    }, { behind: o.behind });
     return { files: [{ file, name: `${ctx.outputName}.pdf` }] };
   },
 };

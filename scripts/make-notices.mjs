@@ -27,7 +27,8 @@ Separate programs, installed unmodified in resources/vendor and replaceable by t
     Full texts: resources/vendor/libreoffice (LICENSE, LICENSE.html, license.txt or NOTICE)
     Source code: https://download.documentfoundation.org/libreoffice/src/
   qpdf ${qpdf} - Apache License 2.0 - https://github.com/qpdf/qpdf
-  Fonts in resources/vendor/libreoffice/share/fonts (Liberation, Carlito, Caladea, ...) - SIL Open Font License and others, see the LibreOffice notices\n
+  Fonts in resources/vendor/libreoffice/share/fonts (Liberation, Carlito, Caladea, ...) - SIL Open Font License and others, see the LibreOffice notices
+  Fonts in resources/fonts (Caveat, Dancing Script) - SIL Open Font License 1.1, full texts in the same folder\n
 LGPL libraries, shipped as separate replaceable files in resources/app.asar.unpacked:
   libvips and its dependencies (used by sharp) - LGPL-3.0 - https://github.com/lovell/sharp-libvips
   libheif and libde265 (libheif-js) - LGPL-3.0 - https://github.com/catdad-experiments/libheif-js\n
