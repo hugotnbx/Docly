@@ -41,10 +41,10 @@ chmod +x Docly-Linux-x64.AppImage
 ./Docly-Linux-x64.AppImage
 ```
 
-If it does not start:
+To remove it, delete the file.
 
-- **Ubuntu 24.04 or later:** use the `.deb` file. These versions block the security sandbox that AppImages rely on.
-- **"Cannot mount AppImage" or a FUSE error:** install FUSE 2 (`fuse-libs` on Fedora, `fuse2` on Arch).
+- **On Ubuntu 24.04 or later, use the `.deb` file instead.** These versions block the sandbox that isolates the app's interface, so the AppImage runs without that protection. The `.deb` keeps it.
+- **If you see a FUSE error,** install the `fuse3` package.
 
 ### Update
 

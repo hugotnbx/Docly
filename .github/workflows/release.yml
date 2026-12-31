@@ -43,12 +43,17 @@ jobs:
           desktop-file-validate /usr/share/applications/docly.desktop
           cat /usr/share/applications/docly.desktop
           ls /usr/share/icons/hicolor/*/apps/docly.png
-      - name: Check that the AppImage starts (Linux)
+      - name: Test the AppImage (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           chmod +x release/Docly-Linux-x64.AppImage
-          DOCLY_EXE="$PWD/release/Docly-Linux-x64.AppImage" xvfb-run --auto-servernum npm run test:packaged -- release.pkg.ts
+          export DOCLY_EXE="$PWD/release/Docly-Linux-x64.AppImage"
+          # 0: most distributions. 1: Ubuntu 24.04 and later, where the AppImage starts without its sandbox.
+          for restricted in 0 1; do
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=$restricted
+            if unshare -Ur true; then echo "Sandbox allowed"; else echo "Sandbox blocked"; fi
+            xvfb-run --auto-servernum npm run test:packaged -- release.pkg.ts
+          done
       - name: Remove the .deb (Linux)
         if: runner.os == 'Linux'
         run: |

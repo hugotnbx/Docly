@@ -55,4 +55,6 @@ linux:
   description: Docly converts images and Office documents to PDF, converts PDF files to Word, images and text, and edits PDF pages. Everything happens on your computer.
   artifactName: Docly-Linux-x64.${ext}
   mimeTypes: [application/pdf]
+# This AppImage runtime starts without FUSE 2, which recent distributions no longer include.
+toolsets: { appimage: 1.0.3 }
 npmRebuild: false
