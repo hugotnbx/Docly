@@ -13,6 +13,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { os: windows-2025, files: release/Docly-Windows-x64-Setup.exe }
@@ -37,7 +38,7 @@ jobs:
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
           sudo apt-get update
-          sudo apt-get install -y ./release/Docly-Linux-x64.deb
+          sudo apt-get install -y desktop-file-utils ./release/Docly-Linux-x64.deb
           DOCLY_EXE=/opt/Docly/docly xvfb-run --auto-servernum npm run test:packaged
           desktop-file-validate /usr/share/applications/docly.desktop
           cat /usr/share/applications/docly.desktop
