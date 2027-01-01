@@ -3,7 +3,7 @@
 ## 1.2.0
 
 ### Added
-- Sign PDF: draw a signature, type your name in one of four handwritten styles, or use a photo of a signature on paper. Place it on any page, move it, resize it and change its colour. Docly can remember signatures on your device; on a computer they are stored encrypted. A signature is a picture on the page, not a digital signature with a certificate.
+- Sign PDF: draw a signature, type your name in one of four handwritten styles, or use a photo of a signature on paper. Place it on any page, move it, resize it and change its colour. Docly can remember signatures on your device; on a computer they are stored encrypted, which on Linux needs a keyring such as GNOME Keyring or KWallet. A signature is a picture on the page, not a digital signature with a certificate.
 - Docly for Android 10 and later, as an APK. It has every tool except the conversion of Office and text documents, works without internet access, and opens PDFs and images that other apps share.
 
 ### Fixed

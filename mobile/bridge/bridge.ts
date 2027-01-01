@@ -152,6 +152,7 @@ const api: DoclyApi = {
   pageText: (docId, index) => viewer.text(docId, index).catch(() => ({ allowed: true, lines: [] })),
   makeSignature: (source) => reply(() => viewer.signature(source)),
   getSignatures: async () => sanitizeSignatures(read('signatures')),
+  keepsSignatures: async () => true,
   setSignatures: async (list) => write('signatures', sanitizeSignatures(list)),
   submit: async (requests) => {
     for (const r of requests) for (const i of r.inputs) await ensure(i.path).catch(() => {});

@@ -252,6 +252,8 @@ export interface DoclyApi {
   /** Makes a signature from a typed name, or from a picture of one on paper. */
   makeSignature(source: SignatureSource): Promise<Reply<SignatureArt>>;
   getSignatures(): Promise<Signature[]>;
+  /** False where the system cannot protect saved signatures: they then last until Docly closes. */
+  keepsSignatures(): Promise<boolean>;
   setSignatures(list: Signature[]): Promise<void>;
   submit(requests: JobRequest[]): Promise<Job[]>;
   cancel(jobIds: string[]): Promise<void>;

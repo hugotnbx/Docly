@@ -10,7 +10,7 @@ import { JobQueue } from './jobs';
 import { log } from './logger';
 import { initPaths, paths } from './paths';
 import { handleProtocol, registerScheme } from './protocol';
-import { addRecent, clearRecents, getRecents, getSettings, getSignatures, setSettings, setSignatures } from './store';
+import { addRecent, clearRecents, getRecents, getSettings, getSignatures, keepsSignatures, setSettings, setSignatures } from './store';
 import { createWindow } from './window';
 
 initPaths();
@@ -139,6 +139,7 @@ function registerIpc(): void {
   handle('open-pdf', (file: string, password?: string): Promise<Reply<PdfInfo>> | Reply<PdfInfo> => (isAllowed(file) ? reply(viewer.open(file, password)) : refused));
   handle('make-signature', (source: SignatureSource): Promise<Reply<SignatureArt>> | Reply<SignatureArt> => ('path' in source && !isAllowed(source.path) ? refused : reply(viewer.signature(source))));
   handle('get-signatures', () => getSignatures());
+  handle('keeps-signatures', () => keepsSignatures());
   handle('set-signatures', (list: Signature[]) => setSignatures(list));
   handle('page-text', (docId: string, index: number): Promise<PageText> => viewer.text(docId, index).catch(() => ({ allowed: true, lines: [] })));
   handle('submit', (requests: JobRequest[]) => {

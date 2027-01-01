@@ -42,7 +42,7 @@ Results on Windows 11, 1 January 2027:
 | Suite | Result |
 |---|---|
 | Unit and integration | 140 of 140 passed |
-| End to end | 41 of 41 passed |
+| End to end | 42 of 42 passed |
 | Packaged app | 5 of 5 passed |
 | Android engine in a browser: the same tests as on the desktop, without Office conversions | 121 of 121 passed |
 | Android pages at the size of a phone | 9 of 9 passed |

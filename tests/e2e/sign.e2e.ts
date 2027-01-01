@@ -27,6 +27,7 @@ test('sign: draw a signature, place it, move it and save', async () => {
   await page.click('nav >> text="Sign"'); await expect(page.locator('h1')).toHaveText('Sign PDF'); await h.pick([f('contract.pdf')]); await page.click('.empty');
   // Without a saved signature, making one is the first step.
   await expect(page.locator('dialog[open] h2')).toHaveText('New signature'); await expect(page.getByRole('button', { name: 'Use signature' })).toBeDisabled();
+  await expect(page.getByText('Kept on this device only.')).toBeVisible();
   await scribble(); await page.getByRole('button', { name: 'Clear' }).click(); await expect(page.getByRole('button', { name: 'Use signature' })).toBeDisabled(); await scribble();
   await page.getByRole('button', { name: 'Blue ink' }).click(); await page.getByRole('button', { name: 'Use signature' }).click(); await expect(page.locator('dialog[open]')).toHaveCount(0);
   await page.mouse.click(...(await at(150, 100))); await expect(signed()).toHaveCount(1); await expect(page.locator('.handle')).toHaveCount(4);
@@ -54,4 +55,14 @@ test('sign: type a name, or use a photo, without keeping it', async () => {
   await page.mouse.click(...(await at(200, 260))); await expect(page.locator('.item[data-kind="image"] image')).toHaveAttribute('href', /^data:image\/png/);
   await h.saveAs(f('both.pdf')); await page.click('text=Save as…'); await expect(page.locator('.toast').last()).toContainText('Saved “both.pdf”'); expect(await dark(f('both.pdf'), [150, 235, 100, 40])).toBeGreaterThan(0.005);
   await go(h, '/settings'); await go(h, '/annotate'); await page.click('[aria-label="Signature"]'); await expect(page.locator('dialog[open] h2')).toHaveText('New signature'); await page.keyboard.press('Escape');
+});
+test('sign: without a system key, the signature is never written and Docly says so', async () => {
+  const other = h; h = await launch();
+  try {
+    await h.app.evaluate(({ safeStorage }) => { safeStorage.isEncryptionAvailable = () => false; });
+    const { page } = h; await makePdf(f('contract.pdf'), 'C', 1); await go(h, '/sign'); await h.pick([f('contract.pdf')]); await page.click('.empty');
+    await expect(page.getByText('Only until you close Docly')).toBeVisible(); await scribble(); await page.getByRole('button', { name: 'Use signature' }).click(); await page.mouse.click(...(await at(150, 100))); await expect(signed()).toHaveCount(1);
+    await page.click('[aria-label="Signature"]'); await expect(page.locator('.signs .sign')).toHaveCount(1); expect(existsSync(f('profile/signatures.json'))).toBe(false);
+    await h.restart(); expect(await h.page.evaluate(() => window.docly.getSignatures())).toEqual([]); expect(h.errors).toEqual([]);
+  } finally { await h.close(); h = other; }
 });

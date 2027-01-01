@@ -39,7 +39,7 @@ The document's own text comes from PDFium with the position of each character (`
 
 A drawn signature is turned into one filled outline whose width follows the speed of the pen (`signature-ink.ts`). A typed name becomes an outline of its letters, and a photo loses its paper background; the engine does both (`electron/engine/signature.ts`). All of them are placed as annotations.
 
-On a computer, saved signatures are encrypted with a key that belongs to the user's account on the system (`safeStorage` of Electron). Where a Linux system has no such key store, Docly does not keep signatures. On Android they are in the private storage of the app, which is left out of backups.
+On a computer, saved signatures are encrypted with a key that belongs to the user's account on the system (`safeStorage` of Electron). Where a Linux system has no keyring, signatures are never written to the disk: they last until Docly closes, and the dialog says so. On Android they are in the private storage of the app, which is left out of backups.
 
 ## How a job runs
 

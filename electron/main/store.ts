@@ -63,9 +63,10 @@ export function getSignatures(): Signature[] {
   }
   return signatures;
 }
+export const keepsSignatures = (): boolean => safeStorage.isEncryptionAvailable();
 export function setSignatures(list: Signature[]): void {
   signatures = sanitizeSignatures(list);
   // Without a system key there is nothing safe to write: the signatures then last until Docly closes.
-  if (!safeStorage.isEncryptionAvailable()) return log('warn', 'no system key: signatures are not saved');
+  if (!keepsSignatures()) return log('warn', 'no system key: signatures are not saved');
   writeJson('signatures.json', { data: safeStorage.encryptString(JSON.stringify(signatures)).toString('base64') });
 }

@@ -32,7 +32,7 @@ type Way = 'draw' | 'type' | 'image';
     }
     @if (error()) { <p class="small t-bad" role="alert">{{ error() }}</p> }
     @if (way() !== 'image') { <div class="colors" role="group" aria-label="Ink colour">@for (c of colors; track c.value) { <button type="button" class="ink" [attr.aria-label]="c.name + ' ink'" [attr.aria-pressed]="c.value === color()" [class.on]="c.value === color()" [style.background]="c.value" (click)="color.set(c.value)"></button> }<span class="muted small">Ink colour</span></div> }
-    <app-switch label="Remember this signature" hint="Kept on this device only. You can delete it from the signature menu." [(value)]="keep" />
+    <app-switch label="Remember this signature" [hint]="lasting() ? 'Kept on this device only. You can delete it from the signature menu.' : 'Only until you close Docly: this system has no keyring to store it safely.'" [(value)]="keep" />
     <p class="muted small">This puts a picture of your signature on the page. It is not a certificate-based digital signature.</p>
     <div class="actions"><button class="btn" (click)="d.close()">Cancel</button><button class="btn primary" [disabled]="!ready() || busy()" (click)="finish()">Use signature</button></div>
   </div></app-dialog>`,
@@ -59,12 +59,13 @@ export class SignatureDialog {
   readonly font = signal(this.fonts[0].id);
   readonly photo = signal<Extract<SignatureArt, { kind: 'picture' }> | undefined>(undefined);
   readonly keep = signal(true);
+  readonly lasting = signal(true);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly ready = computed(() => (this.way() === 'draw' ? !!inkOf(this.strokes()) : this.way() === 'type' ? !!this.typed().trim() : !!this.photo()));
   private pen?: Pen;
 
-  show(): void { this.strokes.set([]); this.photo.set(undefined); this.error.set(''); void loadHandwriting(); this.dialog().show(); }
+  show(): void { this.strokes.set([]); this.photo.set(undefined); this.error.set(''); void loadHandwriting(); void api.keepsSignatures().then((v) => this.lasting.set(v)); this.dialog().show(); }
   choose(way: Way): void { this.way.set(way); this.error.set(''); }
 
   /*

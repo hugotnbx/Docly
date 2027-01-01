@@ -32,7 +32,14 @@ jobs:
         run: npm run test:e2e
       - name: Interface tests (Linux)
         if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum npm run test:e2e
+        # With a keyring, as on a real desktop: saved signatures are encrypted with a key from it.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gnome-keyring libsecret-1-0 dbus
+          export XDG_CURRENT_DESKTOP=GNOME
+          dbus-run-session -- bash -ec '
+            printf "\n" | gnome-keyring-daemon --unlock --components=secrets > /dev/null
+            xvfb-run --auto-servernum npm run test:e2e'
 
   android:
     runs-on: ubuntu-24.04
