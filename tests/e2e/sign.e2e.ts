@@ -21,6 +21,11 @@ async function scribble(): Promise<void> {
 async function dark(file: string, [x, y, w, hgt]: number[]): Promise<number> {
   const d = (await pdfium()).open(file); try { const r = d.render(0, 600, 800); let n = 0; for (let py = y * 2; py < (y + hgt) * 2; py++) for (let px = x * 2; px < (x + w) * 2; px++) if (r.data[(py * r.width + px) * 4] < 110) n++; return n / (w * hgt * 4); } finally { d.close(); }
 }
+/** Edges of the blue ink in the saved page, in points: left, top, right, bottom. How thick it is depends on the speed of the pen; where it is does not. */
+async function inked(file: string): Promise<number[]> {
+  const d = (await pdfium()).open(file); try { const r = d.render(0, 600, 800), box = [Infinity, Infinity, -Infinity, -Infinity]; for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) { const i = (y * r.width + x) * 4; if (r.data[i + 2] - r.data[i] > 60) { box[0] = Math.min(box[0], x / 2); box[1] = Math.min(box[1], y / 2); box[2] = Math.max(box[2], (x + 1) / 2); box[3] = Math.max(box[3], (y + 1) / 2); } } return box; } finally { d.close(); }
+}
+const shown = () => signed().evaluate((e) => { const k = e.querySelector('path')!.getBoundingClientRect(), p = document.querySelector('.page')!.getBoundingClientRect(), s = 300 / p.width; return [k.left - p.left, k.top - p.top, k.right - p.left, k.bottom - p.top].map((v) => v * s); });
 
 test('sign: draw a signature, place it, move it and save', async () => {
   const { page } = h; await makePdf(f('contract.pdf'), 'C', 2);
@@ -34,8 +39,8 @@ test('sign: draw a signature, place it, move it and save', async () => {
   const x = async () => Number(await signed().locator('rect.hit').getAttribute('x')), before = await x();
   await page.mouse.move(...(await at(150, 95))); await page.mouse.down(); await page.mouse.move(...(await at(180, 95)), { steps: 4 }); await page.mouse.up(); await expect.poll(async () => Math.round((await x()) - before)).toBe(30);
   await page.keyboard.press('Control+z'); await expect.poll(x).toBe(before); await page.click('[aria-label="Colour #d13438"]'); await expect(signed().locator('path')).toHaveAttribute('fill', '#d13438'); await page.keyboard.press('Control+z');
-  await h.saveAs(f('contract - signed.pdf')); await page.click('text=Save as…'); await expect(page.locator('.toast').last()).toContainText('Saved “contract - signed.pdf”');
-  expect(await dark(f('contract - signed.pdf'), [100, 60, 100, 60])).toBeGreaterThan(0.02); expect(await dark(f('contract.pdf'), [100, 60, 100, 60])).toBe(0);
+  const onScreen = await shown(); await h.saveAs(f('contract - signed.pdf')); await page.click('text=Save as…'); await expect(page.locator('.toast').last()).toContainText('Saved “contract - signed.pdf”');
+  const saved = await inked(f('contract - signed.pdf')); saved.forEach((v, i) => expect(Math.abs(v - onScreen[i]), `edge ${i}: ${saved} and ${onScreen}`).toBeLessThan(1.5)); expect(saved[2] - saved[0]).toBeGreaterThan(80); expect(await dark(f('contract.pdf'), [100, 60, 100, 60])).toBe(0);
   expect((await pages(f('contract - signed.pdf'))).map((p) => p.text)).toEqual(['C1', 'C2']);
 });
 test('sign: the signature is kept encrypted, offered again after a restart, and can be deleted', async () => {
