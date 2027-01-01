@@ -18,5 +18,7 @@ export const folderOf = (p: string) => p.replace(/[\\/][^\\/]*$/, '');
 export const pathKey = (p: string) => (window.docly.platform === 'win32' ? p.toLowerCase() : p);
 export const nameOf = (p: string) => p.replace(/^.*[\\/]/, '');
 export const stem = (p: string) => nameOf(p).replace(/\.[^.]+$/, '');
-export const pageUrl = (docId: string, index: number, w: number) => `docly://page/${docId}/${index}?w=${Math.round(w * Math.min(2, window.devicePixelRatio || 1))}`;
-export const imageUrl = (path: string, w: number) => `docly://image/?w=${Math.round(w * Math.min(2, window.devicePixelRatio || 1))}&path=${encodeURIComponent(path)}`;
+/** Pictures come from the app itself, never from a network. */
+const source = window.docly.platform === 'android' ? '/' : 'docly://';
+export const pageUrl = (docId: string, index: number, w: number) => `${source}page/${docId}/${index}?w=${Math.round(w * Math.min(2, window.devicePixelRatio || 1))}`;
+export const imageUrl = (path: string, w: number) => `${source}image/?w=${Math.round(w * Math.min(2, window.devicePixelRatio || 1))}&path=${encodeURIComponent(path)}`;

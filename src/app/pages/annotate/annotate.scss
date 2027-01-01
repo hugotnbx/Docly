@@ -1,4 +1,4 @@
-.second { min-height: 43px; }
+.second { min-height: 43px; } .options, .zooms { display: contents; }
 .jump { display: flex; align-items: center; gap: 6px; white-space: nowrap; .input { width: 48px; height: 28px; padding: 0 6px; text-align: center; } }
 .pct { width: 58px; padding: 0; }
 .toolbar .icon, .swatch { flex: none; }
@@ -12,10 +12,10 @@
   position: relative; margin: 0 auto 18px; background: #fff; box-shadow: var(--shadow-2); content-visibility: auto;
   img, svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 }
-svg { overflow: hidden; path { fill: none; stroke-linecap: round; stroke-linejoin: round; } }
+svg { overflow: hidden; path:not(.solid) { fill: none; stroke-linecap: round; stroke-linejoin: round; } }
 .marks { mix-blend-mode: multiply; pointer-events: none; }
 .ink {
-  touch-action: none; cursor: crosshair; &[data-tool='select'] { cursor: default; .item { cursor: move; } .item.current[data-kind='text'] { cursor: text; } &.over-text { cursor: text; } } &[data-tool='text'] { cursor: text; }
+  touch-action: none; cursor: crosshair; &:is([data-tool='select'], [data-tool='text'], [data-tool='sign']) { touch-action: pan-x pan-y; } &[data-tool='select'] { cursor: default; .item { cursor: move; } .item.current[data-kind='text'] { cursor: text; } &.over-text { cursor: text; } } &[data-tool='text'] { cursor: text; }
   text { white-space: pre; font-kerning: none; font-variant-ligatures: none; text-rendering: geometricPrecision; pointer-events: none; }
   .hit { stroke: transparent; pointer-events: stroke; } rect.hit { fill: transparent; stroke: none; pointer-events: all; }
 }
@@ -24,5 +24,13 @@ svg { overflow: hidden; path { fill: none; stroke-linecap: round; stroke-linejoi
 app-rich-text { position: absolute; }
 .marked { fill: var(--accent); opacity: .3; pointer-events: none; }
 .grip { fill: none; stroke: transparent; pointer-events: stroke; cursor: move; } .frame-line.typing { display: none; }
+.item svg { position: static; overflow: visible; } .solid { pointer-events: none; }
+.signs { width: 250px; .sign { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; > button:first-child { flex: 1; height: 64px; padding: 6px 10px; background: #fff; border: 1px solid var(--line-strong); justify-content: center; &:hover, &:focus-visible { border-color: var(--accent); background: #fff; } } .icon { width: 30px; justify-content: center; padding: 0; } } svg, img { max-width: 100%; height: 50px; object-fit: contain; } }
 .fonts { width: 290px; max-height: min(460px, calc(100vh - 180px)); overflow-y: auto; button { justify-content: space-between; &.on { background: var(--accent-soft); } span { font-size: 16px; } small { padding: 0; margin: 0; border: 0; } } }
 @media (max-width: 1060px) { .second { gap: 1px; padding: 0 12px 8px; .btn.icon { width: 27px; } .sep { margin: 0 4px; } .font { width: 92px; } .size { width: 54px; } .font, .size { margin-right: 2px; padding: 0 5px 0 7px; } .swatches { gap: 4px; margin-left: 4px; input[type='color'] { width: 28px; } } .swatch { width: 19px; height: 19px; } .hint { display: none; } } }
+@media (max-width: 840px), (max-height: 480px) {
+  .jump, .zooms { display: none; } .toolbar.second { flex-wrap: wrap; justify-content: space-between; overflow: visible; row-gap: 2px; padding: 0 6px 6px; .btn.icon { width: 9.4%; max-width: 44px; } .drop { flex: none; width: 9.4%; max-width: 44px; .btn.icon { width: 100%; max-width: none; } } .options .drop { width: auto; max-width: none; } }
+  .options { display: flex; flex: 1 1 300px; align-items: center; gap: 4px; min-height: 42px; overflow-x: auto; .btn.icon { flex: none; width: 38px; } .btn { flex: none; width: auto; padding: 0 12px; font-size: 14px; gap: 8px; } .font { width: 104px; padding: 0 8px; } .hint { display: inline; padding: 0 8px; } .swatch { width: 26px; height: 26px; flex: none; } .size { flex: none; } }
+  .font, .size { height: 38px; } .pages { padding: 10px 10px 0; } .signs, .fonts { width: auto; }
+}
+@media (max-width: 840px), (max-height: 480px) { .title b { display: block; } .toolbar:not(.second) > .grow { display: none; } .title { flex: 1; } }

@@ -27,6 +27,11 @@ export const FONTS: Record<string, FontInfo> = {
   caveat: { name: 'Caveat', hint: 'handwriting', files: upright('Caveat'), own: true },
   dancing: { name: 'Dancing Script', hint: 'handwriting', files: upright('DancingScript'), own: true },
 };
+/** Handwriting for typed signatures, all in resources/fonts. */
+export const SIGNATURE_FONTS: Record<string, { name: string; file: string }> = {
+  'great-vibes': { name: 'Great Vibes', file: 'GreatVibes-Regular.ttf' }, dancing: { name: 'Dancing Script', file: 'DancingScript-Regular.ttf' },
+  sacramento: { name: 'Sacramento', file: 'Sacramento-Regular.ttf' }, caveat: { name: 'Caveat', file: 'Caveat-Regular.ttf' },
+};
 export const fontFile = (font: string, bold: boolean, italic: boolean): string => FONTS[font].files[(bold ? 1 : 0) + (italic ? 2 : 0)];
 export const hasItalic = (font: string): boolean => FONTS[font].files[0] !== FONTS[font].files[2];
 

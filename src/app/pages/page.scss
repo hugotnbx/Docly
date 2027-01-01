@@ -9,3 +9,4 @@
 }
 .tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--accent-text); background: var(--accent-soft); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+@media (max-width: 840px), (max-height: 480px) { .page { padding: 18px 16px 24px; } .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; } .tool-card { padding: 14px; } }

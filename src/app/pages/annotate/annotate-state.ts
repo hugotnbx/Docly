@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import type { Annotation, DrawShape, Job, JobError, PdfInfo, Point, TextRun } from '../../../../shared/contracts';
+import type { Annotation, DrawShape, Job, JobError, PdfInfo, Point, Signature, TextRun } from '../../../../shared/contracts';
+import { MAX_SIGNATURES } from '../../../../shared/contracts';
 import { LINE_HEIGHT, boxOf, type Box } from '../../../../shared/annotation-shapes';
 import { api } from '../../state/api';
 import { JobsStore, Unsaved } from '../../state/stores';
@@ -11,18 +12,30 @@ interface Base { uid: number; /** Counts from 0. */ page: number }
 export interface TextItem extends Base { kind: 'text'; x: number; y: number; width: number; runs: TextRun[] }
 export interface ImageItem extends Base { kind: 'image'; x: number; y: number; width: number; height: number; path: string }
 export interface DrawItem extends Base { kind: 'draw'; shape: DrawShape; points: Point[]; color: string; width: number }
-export type Item = TextItem | ImageItem | DrawItem;
+/** A signature, or a copy of one: an outline that is stretched to its box. */
+export interface InkItem extends Base { kind: 'ink'; x: number; y: number; width: number; height: number; path: string; size: [number, number]; color: string }
+export type Item = TextItem | ImageItem | DrawItem | InkItem;
 
 export const linesOf = (t: TextItem) => layout(t.runs, t.width);
 export const heightOf = (line: TextRun[]) => Math.max(...line.map((r) => r.size)) * LINE_HEIGHT;
 export function bounds(i: Item): Box {
   if (i.kind === 'draw') return boxOf(i.points);
-  if (i.kind === 'image') return i;
+  if (i.kind === 'image' || i.kind === 'ink') return i;
   const lines = linesOf(i);
   return { x: i.x, y: i.y, width: i.width || Math.max(...lines.map((l) => l.reduce((n, r) => n + measure(r), 0))), height: lines.reduce((n, l) => n + heightOf(l), 0) };
 }
 export function moved<T extends Item>(i: T, dx: number, dy: number): T {
   return i.kind === 'draw' ? { ...i, points: i.points.map(([x, y]): Point => [x + dx, y + dy]) } : { ...i, x: i.x + dx, y: i.y + dy };
+}
+
+/** The user's own signatures, kept on this device. */
+@Injectable({ providedIn: 'root' })
+export class Signatures {
+  readonly list = signal<Signature[]>([]);
+  readonly loaded = api.getSignatures().then((l) => this.list.set(l));
+  add(s: Signature): void { this.set([s, ...this.list()].slice(0, MAX_SIGNATURES)); }
+  remove(id: string): void { this.set(this.list().filter((s) => s.id !== id)); }
+  private set(l: Signature[]): void { this.list.set(l); void api.setSignatures(l); }
 }
 
 /** A document and what was added to it. Nothing touches the disk until the user saves. */
@@ -93,6 +106,7 @@ export class AnnotateState {
       const page = i.page + 1;
       if (i.kind === 'text') return { kind: 'text', page, x: i.x, y: i.y, lines: linesOf(i) };
       if (i.kind === 'image') { const { x, y, width, height, path } = i; return { kind: 'image', page, x, y, width, height, path }; }
+      if (i.kind === 'ink') { const { x, y, width, height, path, size, color } = i; return { kind: 'ink', page, x, y, width, height, path, size, color }; }
       const { shape, points, color, width } = i; return { kind: 'draw', page, shape, points, color, width };
     });
     return this.jobs.run({ operation: 'annotate', inputs: [{ path: this.pdf()!.path, password: this.password }], options: { items }, outputFile: target });

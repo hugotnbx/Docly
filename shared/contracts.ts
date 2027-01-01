@@ -102,9 +102,18 @@ export interface TextRun extends TextStyle { text: string }
 /** Something added to a page. Positions are in points from the top left of the page as displayed; pages count from 1. */
 export type Annotation = { page: number } & (
   | { kind: 'text'; x: number; y: number; /** Every line has at least one run, which may be empty. */ lines: TextRun[][] }
+  /** `path` is a file the user chose, or a PNG as a data URL. */
   | { kind: 'image'; x: number; y: number; width: number; height: number; path: string }
+  /** A filled outline, stretched from its own size to the given one. */
+  | { kind: 'ink'; x: number; y: number; width: number; height: number; path: string; size: [width: number, height: number]; color: string }
   | { kind: 'draw'; shape: DrawShape; points: Point[]; color: string; width: number }
 );
+export const isPngData = (path: string) => path.startsWith('data:image/png;base64,');
+/** The shape of a signature: an outline without a colour, or a picture (PNG data URL) without its background. */
+export type SignatureArt = { width: number; height: number } & ({ kind: 'ink'; path: string } | { kind: 'picture'; image: string });
+export type SignatureSource = { text: string; font: string } | { path: string };
+export type Signature = SignatureArt & { id: string; color: string };
+export const MAX_SIGNATURES = 12;
 export interface AnnotateOptions { items: Annotation[] }
 
 export interface OperationOptions {
@@ -231,7 +240,7 @@ export function kindOf(name: string): FileKind {
 
 /** API exposed to the UI by the preload script. */
 export interface DoclyApi {
-  /** 'win32' or 'linux'. */
+  /** 'win32', 'linux' or 'android'. */
   readonly platform: string;
   pickFiles(kind: FileKind[], multiple: boolean): Promise<FileInfo[]>;
   pickFolder(): Promise<string | null>;
@@ -240,6 +249,10 @@ export interface DoclyApi {
   openPdf(path: string, password?: string): Promise<Reply<PdfInfo>>;
   /** Text of a page, for selecting and copying. */
   pageText(docId: string, index: number): Promise<PageText>;
+  /** Makes a signature from a typed name, or from a picture of one on paper. */
+  makeSignature(source: SignatureSource): Promise<Reply<SignatureArt>>;
+  getSignatures(): Promise<Signature[]>;
+  setSignatures(list: Signature[]): Promise<void>;
   submit(requests: JobRequest[]): Promise<Job[]>;
   cancel(jobIds: string[]): Promise<void>;
   retry(jobId: string, password?: string): Promise<Job | null>;
@@ -254,6 +267,7 @@ export interface DoclyApi {
   getRecents(): Promise<RecentItem[]>;
   clearRecents(): Promise<void>;
   openPath(path: string): Promise<string>;
+  /** On Android, where folders are of little use, this shares the file instead. */
   showInFolder(path: string): Promise<void>;
   appInfo(): Promise<AppInfo>;
   clearTemp(): Promise<number>;

@@ -10,7 +10,7 @@
       @if (!s.items().length) {
         <button class="empty" (click)="browse()">
           <span class="stack"><app-icon [name]="tool().icon" [size]="30" /></span>
-          <h2>Drop files here</h2><p class="muted">or <span class="t-accent">choose them from your computer</span></p><small>{{ tool().formats }}</small>
+          @if (mobile) { <h2>Choose files</h2><p class="muted">from this device</p> } @else { <h2>Drop files here</h2><p class="muted">or <span class="t-accent">choose them from your computer</span></p> }<small>{{ tool().formats }}</small>
         </button>
       } @else {
         <div class="toolbar">
@@ -34,7 +34,7 @@
               @for (n of r.notes; track n) { <p class="muted small">{{ n }}</p> }
             </div>
             @if (r.files.length === 1) { <button class="btn primary" (click)="open(r.files[0].path)">Open</button> }
-            @if (r.files.length) { <button class="btn" (click)="r.files.length === 1 ? reveal(r.files[0].path) : open(r.folder)"><app-icon name="folder" />Open folder</button> }
+            @if (r.files.length) { <button class="btn" (click)="r.files.length === 1 ? reveal(r.files[0].path) : open(r.folder)"><app-icon [name]="mobile && r.files.length === 1 ? 'share' : 'folder'" />{{ mobile && r.files.length === 1 ? 'Share' : 'Open folder' }}</button> }
             @if (r.failed || r.cancelled) { <button class="btn" (click)="retryFailed()"><app-icon name="retry" />Retry</button> }
           </div>
         }
@@ -81,7 +81,7 @@
           <div class="field"><span class="label">Result</span><app-segmented label="Result" [choices]="[{ value: true, label: 'One PDF' }, { value: false, label: 'One per image' }]" [value]="s.together()" (valueChange)="s.together.set($event); s.invalidate()" /></div>
         }
         <app-tool-options [tool]="id()" [state]="s" [canPick]="!!firstPdf() && s.items().length === 1" (pick)="pick()" />
-        <div class="field"><span class="label">Save to</span><div class="dest"><app-icon name="folder" [size]="16" /><span class="ellipsis" [title]="destination()">{{ destination() }}</span><button class="link" (click)="chooseFolder()">Change</button></div></div>
+        <div class="field"><span class="label">Save to</span><div class="dest"><app-icon name="folder" [size]="16" /><span class="ellipsis" [title]="destination()">{{ destination() }}</span>@if (!mobile) { <button class="link" (click)="chooseFolder()">Change</button> }</div></div>
       </div>
       <footer>
         <button class="btn primary large" [disabled]="!!problem() || s.running() || (s.submitted() && !!result()?.done && !result()?.failed)" (click)="run()">{{ s.running() ? 'Working…' : tool().action }}</button>

@@ -6,10 +6,14 @@
 | `npm test` | Every operation on real files, checking the content of the results | 20–75 s |
 | `npm run test:e2e` | The built app, driven through its interface | 1 min |
 | `npm run test:packaged` | The packaged app, with no developer tools on its path | 1–2 min |
+| `npm run test:mobile` | The Android engine and pages in a browser window the size of a phone | 1–2 min |
+| `npm run test:android` | The Android app on an emulator, driven with real taps | 2–3 min |
 
 Run `npm run build` before the end-to-end tests and `npm run package` before the packaged tests. All tests use generated files and work inside `tests/.tmp`. Set `DOCLY_EXE` to test an installed copy instead of the unpacked build.
 
-GitHub runs the first three on Windows Server 2025 and Ubuntu 24.04 at every push. Before a release is published, it also installs and tests each package.
+`npm run test:mobile` needs `npm run build:mobile` first. `npm run test:android` needs a running emulator and `node scripts/build-android.mjs --debug`. It refuses to use a real phone, and deletes nothing on the device.
+
+GitHub runs the first three on Windows Server 2025 and Ubuntu 24.04 at every push, and the mobile tests on Ubuntu. Before a release is published, it also installs and tests each package.
 
 ## Results for 1.0.0 (31 December 2026)
 
@@ -30,6 +34,23 @@ One end-to-end run showed a compression as failed and did not fail again in 20 r
 The engine tests place text, pictures and drawings and measure where they appear in the saved PDF, on normal, turned and trimmed pages. The interface tests compare a screenshot of the page with the saved PDF. They also cover moving, resizing, undo, long text, dropped images, replacing the original, a 1,500-page document, typing straight after a click, styling part of a text, every font, and copying the document's text.
 
 On Windows, 132 of 132 engine tests, 38 of 38 interface tests and 5 of 5 tests of the packaged app passed on 31 December 2026.
+
+### Sign and Android (added for 1.2.0)
+
+Results on Windows 11, 1 January 2027:
+
+| Suite | Result |
+|---|---|
+| Unit and integration | 140 of 140 passed |
+| End to end | 41 of 41 passed |
+| Packaged app | 5 of 5 passed |
+| Android engine in a browser: the same tests as on the desktop, without Office conversions | 121 of 121 passed |
+| Android pages at the size of a phone | 9 of 9 passed |
+| Android app on an emulator (Android 16, web view 133) | 9 of 9 passed |
+
+The emulator tests choose files with the picker of the system, type with the screen keyboard, sign with a finger, share from the Files app, use the back button, rotate the screen, stop and crash the app, and run every tool once. Two photos of 48 megapixels became a PDF in 3 seconds on the emulator; a phone takes longer.
+
+The emulator showed a fault that the browser tests could not: after a quick stroke, the next tap was lost 76 times out of 90, because the web view took the stroke for a flick that scrolls. After the correction none of 90 was lost, and a test watches over it.
 
 ### Large files, in the packaged app
 
@@ -59,7 +80,9 @@ A 1,500-page PDF is also opened, edited and saved in the end-to-end tests.
 
 - The installer's own windows. The tests install silently, on Windows Server 2025 rather than Windows 11.
 - Linux distributions other than Ubuntu 24.04, and Linux on a real desktop. The tests use a virtual screen.
-- Annotating with a pen or a touch screen. The tests use a mouse.
+- Docly on a real phone or tablet, and on Android 10 to 15. The emulator runs Android 16.
+- Android phones with little memory, and very large PDFs on Android.
+- Annotating or signing with a pen.
 - Dragging from the real Explorer or a Linux file manager. Tests send the same events, with real files.
 - The system's file dialogs themselves. Tests supply the answer they would give.
 - Opening converted files in Microsoft Word. LibreOffice opens them correctly.

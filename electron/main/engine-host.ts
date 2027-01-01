@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { utilityProcess, type UtilityProcess } from 'electron';
-import type { JobError, JobRequest, JobResult, PageText, PdfInfo } from '../../shared/contracts';
+import type { JobRequest, JobResult, PageText, PdfInfo, SignatureArt, SignatureSource } from '../../shared/contracts';
 import type { EngineReply, EngineRequest } from '../../shared/engine-protocol';
+import { EngineError } from './engine-error';
 import { log } from './logger';
 import { paths } from './paths';
 
-export class EngineError extends Error {
-  constructor(readonly error: JobError) { super(error.message); }
-}
 type OmitId<T> = T extends { id: string } ? Omit<T, 'id'> : never;
 interface Pending { resolve(v: unknown): void; reject(e: unknown): void; onProgress?: (f: number, m: string) => void }
 
@@ -57,6 +55,7 @@ export class EngineHost {
   open(path: string, password?: string) { return this.send<PdfInfo>({ type: 'open', path, password }); }
   page(docId: string, index: number, width: number) { return this.send<Uint8Array>({ type: 'page', docId, index, width }); }
   text(docId: string, index: number) { return this.send<PageText>({ type: 'text', docId, index }); }
+  signature(source: SignatureSource) { return this.send<SignatureArt>({ type: 'signature', source }); }
   image(path: string, width: number) { return this.send<Uint8Array>({ type: 'image', path, width }); }
   /** Starts the process ahead of the first file, which would otherwise wait for it. */
   async warm(): Promise<void> { await this.send({ type: 'warm' }).catch((e) => log('warn', `${this.name} engine did not warm up`, e)); }

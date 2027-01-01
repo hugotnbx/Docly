@@ -17,7 +17,7 @@ const TEXT: Record<string, [string, string]> = {
     }</div></div>`,
   styleUrl: '../page.scss',
   styles: `.tiles { margin-top: 24px; } small { display: block; margin-top: 8px; font-size: 11px; line-height: 14px; color: var(--text-3); letter-spacing: .02em; }
-    .wide { grid-column: 1 / -1; padding: 24px; background: radial-gradient(70% 160% at 100% 0, #8b5cf024, transparent 70%), radial-gradient(60% 160% at 0 100%, #4fa6f71f, transparent 70%), var(--card); .tile { width: 52px; height: 52px; color: #fff; background: var(--brand); } h3 { font-size: 18px; line-height: 26px; } p { font-size: 14px; } }`,
+    @media (max-width: 840px), (max-height: 480px) { .tiles { margin-top: 16px; } } .wide { grid-column: 1 / -1; padding: 24px; background: radial-gradient(70% 160% at 100% 0, #8b5cf024, transparent 70%), radial-gradient(60% 160% at 0 100%, #4fa6f71f, transparent 70%), var(--card); .tile { width: 52px; height: 52px; color: #fff; background: var(--brand); } h3 { font-size: 18px; line-height: 26px; } p { font-size: 14px; } }`,
 })
 export class CategoryPage {
   readonly category = input.required<string>();

@@ -96,3 +96,19 @@ dialog {
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
 .progress { height: 4px; border-radius: 2px; background: var(--press); overflow: hidden; > i { display: block; height: 100%; border-radius: 2px; background: var(--brand); transition: width .25s; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } .spinner { animation-duration: 1.5s !important; } }
+
+/* Android: nothing shows through the window, and fingers need more room than a mouse. */
+:root[data-platform='android'] { --bg: #eff0f8; --layer: #fbfbfe; -webkit-tap-highlight-color: transparent; &[data-theme='dark'] { --bg: #1b1b24; --layer: #23232e; } body { overscroll-behavior: none; } ::-webkit-scrollbar { display: none; } }
+@media (pointer: coarse) {
+  .btn { height: 40px; &.icon { width: 40px; &.s { width: 38px; height: 38px; } } }
+  .btn.large { height: 48px; } .input, .select { height: 42px; } input[type='color'] { height: 40px; }
+  app-segmented button { min-height: 38px; } app-switch button { min-height: 40px; }
+  input[type='range'] { height: 32px; &::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; } }
+}
+@media (max-width: 840px), (max-height: 480px) {
+  h1 { font-size: 22px; line-height: 28px; }
+  dialog { max-width: calc(100vw - 20px); max-height: calc(100vh - 24px); }
+  /* An open document gets the whole screen. It has its own button to go back. */
+  app-root:has(.area) { grid-template-rows: 0 minmax(0, 1fr) 0; > .titlebar, > nav { display: none; } > .toasts { bottom: 16px; } }
+}
+dialog.licenses[open] { display: flex; flex-direction: column; .toolbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; } pre { margin: 0; padding: 0 16px 16px; overflow: auto; white-space: pre-wrap; font-size: 11px; line-height: 15px; } }

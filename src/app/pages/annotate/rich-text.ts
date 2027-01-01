@@ -14,7 +14,7 @@ interface Step { runs: TextRun[]; at: Range2 }
 @Component({
   selector: 'app-rich-text',
   template: `<div #root class="text-editor" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Text" spellcheck="false"
-    (beforeinput)="before($event)" (compositionend)="composed()" (keydown)="key($event)" (copy)="copy($event)" (cut)="copy($event, true)" (paste)="paste($event)" (drop)="$event.preventDefault()" (dragstart)="$event.preventDefault()" (focus)="focused(true)" (blur)="focused(false)"></div>`,
+    (beforeinput)="before($event)" (compositionstart)="composing = true" (compositionend)="composed()" (keydown)="key($event)" (copy)="copy($event)" (cut)="copy($event, true)" (paste)="paste($event)" (drop)="$event.preventDefault()" (dragstart)="$event.preventDefault()" (focus)="focused(true)" (blur)="focused(false)"></div>`,
   // Without a font size of its own, the box adds no height to lines of small text.
   styles: `.text-editor { min-width: 2px; font-size: 0; line-height: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; cursor: text; font-kerning: none; font-variant-ligatures: none; text-rendering: geometricPrecision; outline: 1.5px dashed var(--accent); outline-offset: 3px; border-radius: 0; }`,
 })
@@ -139,8 +139,12 @@ export class RichText {
     } else if (e.inputType === 'historyUndo') this.step(this.undoStack, this.redoStack);
     else if (e.inputType === 'historyRedo') this.step(this.redoStack, this.undoStack);
   }
-  /** Accents and other characters built from several keys are written by the browser first. */
+  protected composing = false;
+  /** Takes over a word that a screen keyboard is still building. */
+  flush(): void { if (this.composing) this.composed(); }
+  /** Accents and other characters built from several keys are written by the browser first. Screen keyboards do this for every word. */
   composed(): void {
+    this.composing = false;
     const text = this.el.textContent ?? '', old = textOf(this.runs);
     let from = 0, tail = 0;
     while (from < Math.min(text.length, old.length) && text[from] === old[from]) from++;

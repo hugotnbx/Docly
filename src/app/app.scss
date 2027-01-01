@@ -12,3 +12,14 @@ nav a {
 main { overflow: hidden; background: var(--layer); border: 1px solid var(--line); border-width: 1px 0 0 1px; border-top-left-radius: var(--r-l); }
 .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: grid; gap: 8px; justify-items: end; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 460px; min-height: 48px; padding: 8px 8px 8px 14px; border-radius: var(--r-l); border: 1px solid var(--line-strong); background: var(--card); box-shadow: var(--shadow-3); animation: rise .25s var(--ease); span { min-width: 0; overflow-wrap: anywhere; } .link { font-weight: 600; white-space: nowrap; } }
+.phone { display: none; }
+@media (max-width: 840px), (max-height: 480px) {
+  :host { grid: 52px minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .titlebar { gap: 6px; padding: 0 8px 0 16px; font-size: 16px; img { width: 24px; height: 24px; } span { flex: 1; } }
+  .phone { position: relative; display: inline-flex; &.on { color: var(--accent-text); background: var(--press); } .count { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 4px; line-height: 16px; } }
+  main { grid-row: 2; border-width: 1px 0; border-radius: 0; }
+  nav { grid-row: 3; flex-direction: row; gap: 0; padding: 4px; overflow: visible; }
+  nav a { flex: 1; min-width: 0; min-height: 52px; flex-direction: column; justify-content: center; gap: 3px; padding: 0; font-size: 11px; line-height: 14px; &::before { display: none; } }
+  nav .wide, nav .grow { display: none; }
+  .toasts { left: 12px; right: 12px; bottom: 76px; justify-items: stretch; } .toast { max-width: none; span { flex: 1; } }
+}

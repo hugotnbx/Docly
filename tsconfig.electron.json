@@ -4,5 +4,6 @@
     "strict": true, "noImplicitOverride": true, "noFallthroughCasesInSwitch": true, "skipLibCheck": true,
     "target": "ES2023", "module": "preserve", "moduleResolution": "bundler", "lib": ["ES2023", "DOM"], "types": ["node"], "noEmit": true, "esModuleInterop": true
   },
-  "include": ["electron/**/*.ts", "shared/**/*.ts", "tests/**/*.ts"]
+  "include": ["electron/**/*.ts", "shared/**/*.ts", "tests/**/*.ts"],
+  "exclude": ["tests/mobile", "tests/android"]
 }

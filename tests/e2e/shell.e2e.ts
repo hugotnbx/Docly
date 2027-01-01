@@ -10,7 +10,7 @@ test.afterAll(async () => { const { errors } = h; await h.close(); expect(errors
 test('navigation reaches every section and shows the logo', async () => {
   const { page } = h;
   await expect(page).toHaveTitle('Docly');
-  for (const [nav, title] of [['Convert', 'Convert'], ['Organize PDF', 'Organize PDF'], ['Annotate', 'Annotate PDF'], ['Optimize', 'Compress PDF'], ['More tools', 'More tools'], ['Activity', 'Activity'], ['Settings', 'Settings'], ['Home', 'Drop files to get started']]) {
+  for (const [nav, title] of [['Convert', 'Convert'], ['Organize PDF', 'Organize PDF'], ['Annotate', 'Annotate PDF'], ['Sign', 'Sign PDF'], ['Optimize', 'Compress PDF'], ['More tools', 'More tools'], ['Activity', 'Activity'], ['Settings', 'Settings'], ['Home', 'Drop files to get started']]) {
     await page.click(`nav >> text="${nav}"`); await expect(page.locator('h1')).toHaveText(title); await expect(page.locator('nav a.on')).toContainText(nav);
   }
   const sizes = await page.$$eval('img[src^="logo"]', (l) => l.map((i) => [(i as HTMLImageElement).naturalWidth, (i as HTMLImageElement).width / (i as HTMLImageElement).height]));

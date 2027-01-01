@@ -2,14 +2,15 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell, type 
 import { mkdirSync, readdirSync } from 'node:fs';
 import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, type Annotation, type FileInfo, type FileKind, type JobRequest, type PageText, type Reply, type PdfInfo, type Settings } from '../../shared/contracts';
+import { IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, isPngData, type Annotation, type FileInfo, type FileKind, type JobRequest, type PageText, type Reply, type PdfInfo, type Settings, type Signature, type SignatureArt, type SignatureSource } from '../../shared/contracts';
 import { allow, allowTarget, describeFiles, isAllowed, isTargetAllowed } from './access';
-import { EngineError, EngineHost } from './engine-host';
+import { EngineError } from './engine-error';
+import { EngineHost } from './engine-host';
 import { JobQueue } from './jobs';
 import { log } from './logger';
 import { initPaths, paths } from './paths';
 import { handleProtocol, registerScheme } from './protocol';
-import { addRecent, clearRecents, getRecents, getSettings, setSettings } from './store';
+import { addRecent, clearRecents, getRecents, getSettings, getSignatures, setSettings, setSignatures } from './store';
 import { createWindow } from './window';
 
 initPaths();
@@ -129,18 +130,22 @@ function registerIpc(): void {
     return r.filePath;
   });
   handle('register-dropped', (files: string[]) => describeFiles(files.filter((f) => typeof f === 'string' && f)));
-  handle('open-pdf', async (file: string, password?: string): Promise<Reply<PdfInfo>> => {
-    if (!isAllowed(file)) return { ok: false, error: { code: 'permission', message: 'This file was not selected in Docly.' } };
-    try { return { ok: true, value: await viewer.open(file, password) }; } catch (e) {
+  const reply = async <T>(work: Promise<T>): Promise<Reply<T>> => {
+    try { return { ok: true, value: await work }; } catch (e) {
       return { ok: false, error: e instanceof EngineError ? e.error : { code: 'internal', message: 'This file could not be opened.' } };
     }
-  });
+  };
+  const refused = { ok: false as const, error: { code: 'permission' as const, message: 'This file was not selected in Docly.' } };
+  handle('open-pdf', (file: string, password?: string): Promise<Reply<PdfInfo>> | Reply<PdfInfo> => (isAllowed(file) ? reply(viewer.open(file, password)) : refused));
+  handle('make-signature', (source: SignatureSource): Promise<Reply<SignatureArt>> | Reply<SignatureArt> => ('path' in source && !isAllowed(source.path) ? refused : reply(viewer.signature(source))));
+  handle('get-signatures', () => getSignatures());
+  handle('set-signatures', (list: Signature[]) => setSignatures(list));
   handle('page-text', (docId: string, index: number): Promise<PageText> => viewer.text(docId, index).catch(() => ({ allowed: true, lines: [] })));
   handle('submit', (requests: JobRequest[]) => {
     const s = getSettings();
     return queue.submit(requests.map((r) => {
       const { imagePath, items = [] } = r.options as { imagePath?: string; items?: Annotation[] };
-      const images = [...(imagePath ? [imagePath] : []), ...items.flatMap((a) => (a.kind === 'image' ? [a.path] : []))];
+      const images = [...(imagePath ? [imagePath] : []), ...items.flatMap((a) => (a.kind === 'image' && !isPngData(a.path) ? [a.path] : []))];
       if (![...r.inputs.map((i) => i.path), ...images].every(isAllowed)) throw new Error('File was not selected by the user');
       if (r.outputFile && !isTargetAllowed(r.outputFile)) throw new Error('Output was not selected by the user');
       const chosen = r.outputDir && (isTargetAllowed(r.outputDir) || r.outputDir === s.outputFolder) ? r.outputDir : undefined;

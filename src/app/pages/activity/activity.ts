@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import type { Job } from '../../../../shared/contracts';
-import { api } from '../../state/api';
+import { api, mobile } from '../../state/api';
 import { bytes, nameOf, plural } from '../../state/format';
 import { JobsStore, Toasts } from '../../state/stores';
 import { toolById } from '../../state/tools';
@@ -20,16 +20,17 @@ const LATEST = 20;
         @if (locked(j)) { <app-password class="pw" action="Retry" (entered)="jobs.retry(j.id, $event)" /> }</div>
       @switch (j.status) {
         @case ('running') { <button class="btn" (click)="jobs.cancel([j.id])">Cancel</button> } @case ('queued') { <button class="btn" (click)="jobs.cancel([j.id])">Cancel</button> }
-        @case ('done') { <app-icon name="checkCircle" class="t-ok" />@if (j.result!.outputs.length) { <button class="btn subtle icon" title="Open" aria-label="Open" (click)="open(j)"><app-icon name="open" /></button><button class="btn subtle icon" title="Show in folder" aria-label="Show in folder" (click)="reveal(j)"><app-icon name="folder" /></button> } }
+        @case ('done') { <app-icon name="checkCircle" class="t-ok" />@if (j.result!.outputs.length) { <button class="btn subtle icon" title="Open" aria-label="Open" (click)="open(j)"><app-icon name="open" /></button><button class="btn subtle icon" [title]="mobile ? 'Share' : 'Show in folder'" [attr.aria-label]="mobile ? 'Share' : 'Show in folder'" (click)="reveal(j)"><app-icon [name]="mobile ? 'share' : 'folder'" /></button> } }
         @default { <app-icon [name]="j.status === 'failed' ? 'error' : 'info'" [class]="j.status === 'failed' ? 't-bad' : 'muted'" /><button class="btn subtle" (click)="jobs.retry(j.id)"><app-icon name="retry" />Retry</button> }
       }</li> }</ul>
       @if (hidden()) { <button class="btn subtle more" (click)="everything.set(true)">Show {{ hidden() }} older</button> } }</div>`,
   styleUrl: '../page.scss',
-  styles: `.head { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; > div { flex: 1; } } ul { list-style: none; margin: 0; padding: 4px; } li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; } li + li { border-top: 1px solid var(--line); } .info { flex: 1; min-width: 0; } .progress { margin-top: 6px; } .more { margin-top: 10px; } .pw { display: block; max-width: 340px; margin-top: 6px; } .none { display: grid; justify-items: center; gap: 6px; padding: 110px 0; app-icon { color: var(--accent-text); margin-bottom: 8px; } }`,
+  styles: `.head { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; > div { flex: 1; } } ul { list-style: none; margin: 0; padding: 4px; } li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; } li + li { border-top: 1px solid var(--line); } .info { flex: 1; min-width: 0; } .progress { margin-top: 6px; } .more { margin-top: 10px; } .pw { display: block; max-width: 340px; margin-top: 6px; } @media (max-width: 840px), (max-height: 480px) { .head { flex-wrap: wrap; > div { flex: 1 0 100%; } } li { gap: 8px; padding: 8px; } .tile { width: 34px; height: 34px; } } .none { text-align: center; display: grid; justify-items: center; gap: 6px; padding: 110px 0; app-icon { color: var(--accent-text); margin-bottom: 8px; } }`,
 })
 export class ActivityPage {
   readonly jobs = inject(JobsStore);
   private readonly toasts = inject(Toasts);
+  readonly mobile = mobile;
   readonly everything = signal(false);
   /** Work in progress, and the latest results. */
   readonly shown = computed(() => { let done = 0; return this.jobs.all().filter((j) => j.status === 'queued' || j.status === 'running' || ++done <= LATEST || this.everything()); });

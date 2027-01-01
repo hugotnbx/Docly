@@ -1,11 +1,13 @@
-<header class="titlebar"><img src="logo-64.png" width="20" height="20" alt="" /><span>Docly</span></header>
+<header class="titlebar"><img src="logo-64.png" width="20" height="20" alt="" /><span>Docly</span>
+  <a class="btn subtle icon phone" routerLink="/activity" aria-label="Activity" [class.on]="section() === 'activity'"><app-icon name="activity" />@if (activeCount()) { <b class="count">{{ activeCount() }}</b> }</a>
+  <a class="btn subtle icon phone" routerLink="/settings" aria-label="Settings" [class.on]="section() === 'settings'"><app-icon name="settings" /></a></header>
 <nav aria-label="Main">
   @for (item of nav; track item.key) {
     <a [routerLink]="item.link" [class.on]="section() === item.key" [attr.aria-current]="section() === item.key ? 'page' : null"><app-icon [name]="item.icon" />{{ item.label }}</a>
   }
   <span class="grow"></span>
-  <a routerLink="/activity" [class.on]="section() === 'activity'"><app-icon name="activity" />Activity @if (activeCount()) { <b class="count">{{ activeCount() }}</b> }</a>
-  <a routerLink="/settings" [class.on]="section() === 'settings'"><app-icon name="settings" />Settings</a>
+  <a class="wide" routerLink="/activity" [class.on]="section() === 'activity'"><app-icon name="activity" />Activity @if (activeCount()) { <b class="count">{{ activeCount() }}</b> }</a>
+  <a class="wide" routerLink="/settings" [class.on]="section() === 'settings'"><app-icon name="settings" />Settings</a>
 </nav>
 <main>@if (ready()) { <router-outlet /> }</main>
 <div class="toasts" role="status" aria-live="polite">

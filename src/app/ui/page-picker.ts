@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal, viewChild } from '@angular/core';
 import type { PdfInfo } from '../../../shared/contracts';
 import { formatPageRange, parsePageRange } from '../../../shared/page-range';
+import { mobile } from '../state/api';
 import { pageUrl } from '../state/format';
 import { Dialog, Icon } from './controls';
 
@@ -8,7 +9,7 @@ import { Dialog, Icon } from './controls';
 @Component({
   selector: 'app-page-picker', imports: [Dialog, Icon],
   template: `<app-dialog [heading]="heading()" [width]="860">
-    <div class="bar"><button class="btn subtle" (click)="all()">Select all</button><button class="btn subtle" (click)="picked.set(none)">Clear</button><span class="muted small">Shift+click selects a range</span></div>
+    <div class="bar"><button class="btn subtle" (click)="all()">Select all</button><button class="btn subtle" (click)="picked.set(none)">Clear</button>@if (!mobile) { <span class="muted small">Shift+click selects a range</span> }</div>
     <div class="grid">@if (pdf(); as p) { @for (s of p.pages; track $index) {
       <button class="thumb" [class.on]="picked().has($index + 1)" [attr.aria-pressed]="picked().has($index + 1)" [attr.aria-label]="'Page ' + ($index + 1)" (click)="toggle($index + 1, $event.shiftKey)">
         <span class="sheet" [style.aspect-ratio]="s.width + '/' + s.height"><img loading="lazy" [src]="url(p.docId, $index)" alt="" /></span><small>{{ $index + 1 }}</small>
@@ -21,9 +22,11 @@ import { Dialog, Icon } from './controls';
     .thumb { position: relative; display: grid; gap: 6px; justify-items: center; padding: 8px; border: 2px solid transparent; border-radius: var(--r); background: none; content-visibility: auto; contain-intrinsic-size: 112px 170px; } .thumb:hover { background: var(--hover); } .thumb.on { border-color: var(--accent); background: var(--accent-soft); }
     .sheet { display: block; width: 100%; max-height: 150px; background: #fff; box-shadow: var(--shadow-1); } img { width: 100%; height: 100%; object-fit: contain; display: block; }
     i { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
-    footer { display: flex; align-items: center; gap: 8px; padding: 14px 18px; span { flex: 1; } }`,
+    footer { display: flex; align-items: center; gap: 8px; padding: 14px 18px; span { flex: 1; } }
+    @media (max-width: 840px), (max-height: 480px) { .grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); padding: 10px; } footer { flex-wrap: wrap; padding: 12px; span { flex: 1 0 100%; } .btn { flex: 1; } } }`,
 })
 export class PagePicker {
+  readonly mobile = mobile;
   readonly pdf = input<PdfInfo>();
   readonly heading = input('Choose pages');
   readonly action = input('Use these pages');

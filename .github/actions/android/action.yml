@@ -1,0 +1,16 @@
+name: Build and test the Android pages
+description: Installs the Android tools, builds dist/mobile and tests it at the size of a phone
+
+runs:
+  using: composite
+  steps:
+    - name: Install the Android platform and build tools
+      shell: bash
+      run: |
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0' > /dev/null
+        echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+    - run: npm run build:mobile
+      shell: bash
+    - run: xvfb-run --auto-servernum npm run test:mobile
+      shell: bash

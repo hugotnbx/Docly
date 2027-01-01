@@ -3,19 +3,20 @@
     <div class="row"><div><h3>Theme</h3><p>Follow the system, or always use one look.</p></div><app-segmented class="ctl" label="Theme" [choices]="[{ value: 'system', label: 'System', icon: 'monitor' }, { value: 'light', label: 'Light', icon: 'sun' }, { value: 'dark', label: 'Dark', icon: 'moon' }]" [value]="s().theme" (valueChange)="set({ theme: $any($event) })" /></div>
     <app-switch label="Show recent files" hint="Turning this off also clears the list" [value]="s().showRecents" (valueChange)="set({ showRecents: $event })" />
   </div>
-  <h2>Output</h2><div class="card group">
+  @if (mobile) { <h2>Output</h2><div class="card group"><div class="row"><div><h3>Save new files</h3><p>In the Docly folder inside Download, on this device.</p></div></div></div> }
+  @else { <h2>Output</h2><div class="card group">
     <div class="row"><div><h3>Save new files</h3><p class="ellipsis" [title]="s().outputFolder">{{ s().outputMode === 'folder' ? s().outputFolder : 'In the same folder as the original' }}</p></div><app-segmented class="ctl" label="Output location" [choices]="[{ value: 'source', label: 'Next to original' }, { value: 'folder', label: 'One folder' }]" [value]="s().outputMode" (valueChange)="mode($any($event))" /></div>
     @if (s().outputMode === 'folder') { <div class="row"><div><h3>Output folder</h3></div><button class="btn" (click)="folder()"><app-icon name="folder" />Change</button></div> }
     <app-switch label="Open the folder when finished" [value]="s().openFolderWhenDone" (valueChange)="set({ openFolderWhenDone: $event })" />
-  </div>
+  </div> }
   <h2>Defaults</h2><div class="card group">
     <div class="row"><div><h3>PDF page size</h3><p>For images converted to PDF.</p></div><select class="select ctl" aria-label="Default page size" (change)="set({ pageSize: $any($event.target).value })">@for (x of [['a4', 'A4'], ['a3', 'A3'], ['a5', 'A5'], ['letter', 'Letter'], ['legal', 'Legal'], ['fit', 'Same as image']]; track x[0]) { <option [value]="x[0]" [selected]="x[0] === s().pageSize">{{ x[1] }}</option> }</select></div>
     <div class="row"><div><h3>Image quality</h3><p>Higher looks better and takes more space.</p></div><app-slider class="ctl" label="Quality" unit="%" [min]="30" [step]="5" [value]="s().imageQuality" (valueChange)="set({ imageQuality: $event })" /></div>
     <div class="row"><div><h3>Image resolution</h3><p>For PDF pages exported as images.</p></div><select class="select ctl" aria-label="Default resolution" (change)="set({ dpi: +$any($event.target).value })">@for (d of [72, 96, 150, 200, 300, 600]; track d) { <option [value]="d" [selected]="d === s().dpi">{{ d }} DPI</option> }</select></div>
     <div class="row"><div><h3>Compression</h3><p>Starting level for Compress PDF.</p></div><app-segmented class="ctl" label="Default compression" [choices]="[{ value: 'light', label: 'High quality' }, { value: 'balanced', label: 'Balanced' }, { value: 'strong', label: 'Smallest' }]" [value]="s().compression" (valueChange)="set({ compression: $any($event) })" /></div>
   </div><p class="small muted" style="margin-top: 8px">New defaults apply to tools you have not opened yet in this session.</p>
-  <h2>Storage</h2><div class="card group"><div class="row"><div><h3>Temporary files</h3><p>{{ info() ? bytes(info()!.tempBytes) : '…' }} in use. Working files are removed automatically after each job.</p></div><button class="btn" (click)="clear()"><app-icon name="broom" />Clear now</button></div></div>
+  @if (!mobile) { <h2>Storage</h2><div class="card group"><div class="row"><div><h3>Temporary files</h3><p>{{ info() ? bytes(info()!.tempBytes) : '…' }} in use. Working files are removed automatically after each job.</p></div><button class="btn" (click)="clear()"><app-icon name="broom" />Clear now</button></div></div> }
   <h2>About</h2><div class="card group">
-    <div class="about"><img src="logo-320.png" width="72" height="72" alt="Docly logo" /><div class="grow"><h3>Docly</h3><p class="muted">Version {{ info()?.version }}</p><p class="muted small">File and PDF converter</p></div><button class="btn subtle" (click)="api.openLogs()">Log file</button><button class="btn subtle" (click)="api.openLicenses()">Licences</button></div>
-    <div class="row"><app-icon name="shield" class="t-ok" /><div><h3>Private by design</h3><p>All processing happens on this computer. Docly has no account, no telemetry and no network access.</p></div></div>
+    <div class="about"><img src="logo-320.png" width="72" height="72" alt="Docly logo" /><div class="grow"><h3>Docly</h3><p class="muted">Version {{ info()?.version }}</p><p class="muted small">File and PDF converter</p></div>@if (!mobile) { <button class="btn subtle" (click)="api.openLogs()">Log file</button> }<button class="btn subtle" (click)="api.openLicenses()">Licences</button></div>
+    <div class="row"><app-icon name="shield" class="t-ok" /><div><h3>Private by design</h3><p>All processing happens on this {{ device }}. Docly has no account, no telemetry and no network access.</p></div></div>
   </div></div>

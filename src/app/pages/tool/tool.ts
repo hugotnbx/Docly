@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { FileInfo, Job } from '../../../../shared/contracts';
-import { api } from '../../state/api';
+import { api, mobile } from '../../state/api';
 import { bytes, folderOf, imageUrl, pageUrl, plural } from '../../state/format';
 import { Handoff, JobsStore, SettingsStore, Toasts } from '../../state/stores';
 import { ToolStates, type Item } from '../../state/tool-state';
@@ -47,6 +47,7 @@ export class ToolPage {
     if (this.id() === 'split' && o['mode'] === 'ranges' && !o['ranges'].some((r: string) => r.trim())) return 'Enter a page range';
     return '';
   });
+  readonly mobile = mobile;
   readonly job = computed(() => (this.state().combined() ? this.jobs.get(this.state().jobId()) : undefined));
   /** Summary of the last run. */
   readonly result = computed(() => {
@@ -84,6 +85,7 @@ export class ToolPage {
   async chooseFolder(): Promise<void> { const f = await api.pickFolder(); if (f) this.state().outputDir.set(f); }
   readonly destination = computed(() => {
     const s = this.settings.value();
+    if (mobile) return 'Download/Docly';
     return this.state().outputDir() || (s.outputMode === 'folder' && s.outputFolder ? s.outputFolder : 'Same folder as the original');
   });
   pick(item?: Item): void {

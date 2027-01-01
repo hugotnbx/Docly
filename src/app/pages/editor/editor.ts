@@ -1,7 +1,7 @@
 import { Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import type { FileInfo, JobError, PdfInfo } from '../../../../shared/contracts';
-import { api } from '../../state/api';
+import { api, mobile } from '../../state/api';
 import { bytes, nameOf, pageUrl, pathKey, plural, stem } from '../../state/format';
 import { Handoff, Toasts } from '../../state/stores';
 import { Dialog, DropTarget, Icon, PasswordField } from '../../ui/controls';
@@ -22,7 +22,7 @@ export class EditorPage {
   readonly passwordDialog = viewChild.required<Dialog>('pw');
   readonly discardDialog = viewChild.required<Dialog>('discard');
   readonly viewer = viewChild.required(Viewer);
-  readonly bytes = bytes; readonly plural = plural;
+  readonly bytes = bytes; readonly plural = plural; readonly mobile = mobile;
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly dropAt = signal<number | undefined>(undefined);
@@ -81,7 +81,13 @@ export class EditorPage {
     this.pending.set(undefined);
   }
 
-  click(e: MouseEvent, p: Sheet): void { this.s.select(p.uid, e.shiftKey ? 'range' : e.ctrlKey || e.metaKey ? 'toggle' : 'one'); }
+  /** Without a keyboard, every tap adds a page to the selection or takes it away. */
+  click(e: MouseEvent, p: Sheet): void { this.s.select(p.uid, e.shiftKey ? 'range' : e.ctrlKey || e.metaKey || mobile ? 'toggle' : 'one'); }
+  /** Moves the selected pages one place, for screens where pages cannot be dragged. */
+  nudge(by: 1 | -1): void {
+    const at = this.s.pages().flatMap((p, i) => (this.s.selected().has(p.uid) ? [i] : [])), to = by < 0 ? at[0] - 1 : at.at(-1)! + 2;
+    if (to >= 0 && to <= this.s.pages().length) this.s.move(this.s.selected(), to);
+  }
   one(p: Sheet): ReadonlySet<number> { return new Set([p.uid]); }
   readonly view = () => { const [p] = this.s.selection(); if (p) this.viewer().show(this.s.pages().indexOf(p)); };
   readonly rotateRight = () => this.s.rotate(90);

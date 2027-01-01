@@ -1,7 +1,10 @@
-import { FONTS } from '../../../../shared/annotation-shapes';
+import { FONTS, SIGNATURE_FONTS } from '../../../../shared/annotation-shapes';
 import type { TextRun, TextStyle } from '../../../../shared/contracts';
 
 export const family = (font: string) => `Docly ${font}`;
+
+/** Handwriting for typed signatures. */
+export const loadHandwriting = () => Promise.all(Object.entries(SIGNATURE_FONTS).map(([id, f]) => { const name = `Docly signature ${id}`; if (!faces.has(name)) { const face = new FontFace(name, `url(/fonts/${f.file})`); document.fonts.add(face); faces.set(name, face.load().catch(() => {})); } return faces.get(name); }));
 
 const faces = new Map<string, Promise<unknown>>();
 function face(font: string, style: number): Promise<unknown> {

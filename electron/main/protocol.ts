@@ -1,7 +1,7 @@
 import { protocol } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { FONTS } from '../../shared/annotation-shapes';
+import { FONTS, SIGNATURE_FONTS } from '../../shared/annotation-shapes';
 import type { EngineHost } from './engine-host';
 import { isAllowed } from './access';
 import { paths } from './paths';
@@ -28,8 +28,8 @@ export function handleProtocol(engine: EngineHost): void {
       if (url.host === 'app') {
         // The fonts written into PDFs, so that text looks the same on screen.
         const name = /^\/fonts\/([\w-]+\.ttf)$/.exec(url.pathname)?.[1];
-        const font = name && Object.values(FONTS).find((f) => f.files.includes(name));
-        if (name && font) return new Response(await readFile(font.own ? path.join(paths.fonts(), name) : path.join(paths.vendor(), 'libreoffice/share/fonts/truetype', name)), { headers: { 'content-type': 'font/ttf', 'cache-control': 'max-age=3600' } });
+        const font = name && Object.values(FONTS).find((f) => f.files.includes(name)), own = font ? font.own : Object.values(SIGNATURE_FONTS).some((f) => f.file === name);
+        if (name && (font || own)) return new Response(await readFile(own ? path.join(paths.fonts(), name) : path.join(paths.vendor(), 'libreoffice/share/fonts/truetype', name)), { headers: { 'content-type': 'font/ttf', 'cache-control': 'max-age=3600' } });
         const root = paths.ui();
         const file = path.normalize(path.join(root, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)));
         if (!file.startsWith(root + path.sep)) return notFound();

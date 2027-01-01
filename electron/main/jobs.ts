@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { Job, JobRequest } from '../../shared/contracts';
-import { EngineError, type EngineHost } from './engine-host';
+import { EngineError } from './engine-error';
+import type { EngineHost } from './engine-host';
 import { log } from './logger';
 
 export interface JobHooks { changed(job: Job): void; finished(job: Job): void; idle(batch: Job[]): void }

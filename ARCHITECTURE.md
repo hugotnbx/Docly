@@ -21,6 +21,7 @@ A damaged document can stop an engine process, but not the app: the job fails wi
 | `shared` | Types used by all processes, page range parsing, default settings |
 | `electron/main` | Main process |
 | `electron/preload` | The only bridge between interface and main process |
+| `mobile` | What the Android app has instead of `electron/main` and `electron/preload`, see [Android](#android) |
 | `electron/engine` | `operations` (one per tool), `tools` (wrappers for the libraries), `layout` (PDF to Word analysis), `core` (output, errors, stamping) |
 | `scripts` | Build, vendor download, licence notices |
 | `resources` | The official logo |
@@ -33,6 +34,12 @@ A damaged document can stop an engine process, but not the app: the job fails wi
 A text is a list of runs, each with its own style (`runs.ts`). `rich-text.ts` edits them: the browser handles the caret and selection, but every change goes to the runs first and is then drawn again. The fonts are listed in `shared/annotation-shapes.ts`. Most ship with LibreOffice; the two handwritten ones are in `resources/fonts`. All use the same line metrics on screen and in the PDF, whatever the font file says.
 
 The document's own text comes from PDFium with the position of each character (`page-text.ts`), so it can be selected on top of the picture of the page.
+
+### Signatures
+
+A drawn signature is turned into one filled outline whose width follows the speed of the pen (`signature-ink.ts`). A typed name becomes an outline of its letters, and a photo loses its paper background; the engine does both (`electron/engine/signature.ts`). All of them are placed as annotations.
+
+On a computer, saved signatures are encrypted with a key that belongs to the user's account on the system (`safeStorage` of Electron). Where a Linux system has no such key store, Docly does not keep signatures. On Android they are in the private storage of the app, which is left out of backups.
 
 ## How a job runs
 
@@ -53,9 +60,10 @@ To add a tool: write an operation in `electron/engine/operations` with `id`, `su
 | PDFium (WebAssembly) | Chrome's renderer; reads large files in blocks | BSD-3 / Apache-2.0 |
 | LibreOffice 26.2, trimmed | Converts Office files without Microsoft Office | MPL-2.0 |
 | sharp, libheif-js | Image decoding, including HEIC | Apache-2.0 / LGPL-3.0 |
+| qpdf-wasm, jSquash (MozJPEG), utif2 | Stand in for native programs on Android | Apache-2.0 / MIT |
 | pdf-lib (Cantoo fork), fontkit, docx | Creates PDF overlays and Word files | MIT |
 
-LGPL parts ship as separate files in `resources/app.asar.unpacked`, so they can be replaced.
+LGPL parts ship as separate files in `resources/app.asar.unpacked`, so they can be replaced. In the Android app, libheif is a file of its own in `assets/web`.
 
 ## Windows and Linux
 
@@ -69,7 +77,30 @@ Both systems share the same code. These parts differ:
 | `npm run vendor` | Extracts the LibreOffice MSI | Extracts the LibreOffice `.deb` packages |
 | Packages | NSIS installer | `.deb` and AppImage |
 
-`.github/workflows/ci.yml` tests every push on both systems. `release.yml` builds, tests and publishes a version when a tag such as `v1.2.0` is pushed.
+## Android
+
+The app is a window with a web view (`mobile/android`, plain Java without libraries) that shows the same interface and runs the same engine inside the page:
+
+```
+Interface (Angular)
+   │  window.docly: the same typed calls
+Bridge (mobile/bridge): settings, job queue, chosen files
+   ├─ Web worker "worker": conversions and edits ──► qpdf, PDFium, MozJPEG, libheif as WebAssembly
+   ├─ Web worker "viewer": thumbnails and the viewer
+   └─ DoclyNative (Java): saving, sharing, opening, received files
+```
+
+- **Engine.** The source in `electron/engine` is shared. When it is bundled for the browser, `scripts/mobile-bundle.mjs` swaps the parts of Node.js and the native libraries for the stand-ins in `mobile/engine`: files in memory, qpdf as WebAssembly, and the picture functions of the browser instead of sharp.
+- **Addresses.** Everything is served by `Site.java` from inside the app. There is no internet permission, and requests to any other address are refused. A service worker answers the addresses of page previews.
+- **Files.** The system's file picker gives access to single files. Results go to `Download/Docly` through the media store, hidden from other apps until they are complete.
+- **Layout.** Style sheets switch to the phone layout below 840 × 480 pixels, which a desktop window never reaches.
+- **Build.** `scripts/build-android.mjs` calls the tools of the Android SDK directly; there is no Gradle.
+
+**Signing key.** Phones only accept an update that is signed with the same key as the installed version. The key is in `signing/docly-android.p12` with its password in `signing/password.txt`. Git ignores this folder: keep a copy in a safe place, because a lost key cannot be replaced. `node scripts/make-android-key.mjs` creates one where none exists. GitHub reads it from the secrets `ANDROID_KEY` (the file in base64) and `ANDROID_KEY_PASSWORD`.
+
+## Automatic tests and releases
+
+`.github/workflows/ci.yml` tests every push on Windows and Linux, and the Android engine and pages on Linux. `release.yml` builds, tests and publishes a version when a tag such as `v1.2.0` is pushed.
 
 ## Security and privacy
 

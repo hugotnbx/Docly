@@ -2,7 +2,7 @@ import { Component, HostListener, computed, inject, signal } from '@angular/core
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { api } from './state/api';
+import { api, mobile } from './state/api';
 import { Handoff, JobsStore, SettingsStore, Toasts } from './state/stores';
 import { toolById } from './state/tools';
 import { Icon } from './ui/controls';
@@ -17,14 +17,15 @@ export class App {
   readonly jobs = inject(JobsStore);
   readonly toasts = inject(Toasts);
   readonly ready = signal(false);
-  readonly nav: NavItem[] = [
+  readonly nav = ([
     { label: 'Home', link: '/', icon: 'home', key: 'home' },
     { label: 'Convert', link: '/category/convert', icon: 'convert', key: 'convert' },
-    { label: 'Organize PDF', link: '/category/organize', icon: 'organize', key: 'organize' },
+    { label: mobile ? 'Organize' : 'Organize PDF', link: '/category/organize', icon: 'organize', key: 'organize' },
     { label: 'Annotate', link: '/annotate', icon: 'pen', key: 'annotate' },
+    { label: 'Sign', link: '/sign', icon: 'signature', key: 'sign' },
     { label: 'Optimize', link: '/tool/compress', icon: 'optimize', key: 'optimize' },
-    { label: 'More tools', link: '/category/tools', icon: 'tools', key: 'tools' },
-  ];
+    { label: mobile ? 'More' : 'More tools', link: '/category/tools', icon: 'tools', key: 'tools' },
+  ] satisfies NavItem[]).filter((n) => !(mobile && n.key === 'optimize'));
   private readonly url = toSignal(inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)), { initialValue: '/' });
   /** Tools highlight the section they belong to. */
   readonly section = computed(() => {

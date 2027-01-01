@@ -27,3 +27,11 @@ aside { position: sticky; top: 24px; display: flex; flex-direction: column; max-
 aside footer { padding: 14px 18px; border-top: 1px solid var(--line); .btn { width: 100%; } p { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; } }
 .dest { display: flex; align-items: center; gap: 8px; min-width: 0; span { flex: 1; color: var(--text-2); font-size: 13px; } }
 @media (max-width: 1020px) { .columns { grid-template-columns: minmax(0, 1fr) 290px; } .page { padding-inline: 22px; } }
+@media (hover: none) { .grip { display: none; } }
+@media (max-width: 840px), (max-height: 480px) {
+  .tool { padding: 14px 14px 0; } header { margin-bottom: 14px; }
+  .columns { flex: none; grid-template-columns: minmax(0, 1fr); gap: 14px; } .files { min-height: 0; height: auto; } .empty { min-height: 240px; padding: 20px; }
+  .outcome { flex-wrap: wrap; .grow { flex: 1 1 60%; } .btn { flex: 1; } } li { gap: 6px; padding: 6px 4px; }
+  aside { position: static; max-height: none; overflow: visible; margin-bottom: 14px; } .scroll { padding: 16px; overflow: visible; }
+  aside footer { position: sticky; bottom: 0; z-index: 2; border-radius: 0 0 var(--r-l) var(--r-l); background: var(--card); }
+}

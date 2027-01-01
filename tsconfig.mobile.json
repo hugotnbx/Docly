@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.electron.json", "compilerOptions": { "allowJs": false }, "include": ["mobile/**/*.ts", "shared/**/*.ts", "tests/mobile/**/*.ts", "tests/android/**/*.ts"], "exclude": [] }

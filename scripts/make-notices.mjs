@@ -1,9 +1,11 @@
 // Collects the licences of everything that ships with Docly into THIRD_PARTY_NOTICES.txt.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { openSync } from 'fontkit';
+import { FONTS, SIGNATURE_FONTS } from '../shared/annotation-shapes.ts';
 process.chdir(path.resolve(import.meta.dirname, '..'));
-const seen = new Map();
+let seen = new Map();
 function add(name, from = '.') {
   let dir = path.resolve(from);
   while (!existsSync(path.join(dir, 'node_modules', name, 'package.json'))) { const up = path.dirname(dir); if (up === dir) return; dir = up; }
@@ -28,13 +30,33 @@ Separate programs, installed unmodified in resources/vendor and replaceable by t
     Source code: https://download.documentfoundation.org/libreoffice/src/
   qpdf ${qpdf} - Apache License 2.0 - https://github.com/qpdf/qpdf
   Fonts in resources/vendor/libreoffice/share/fonts (Liberation, Carlito, Caladea, ...) - SIL Open Font License and others, see the LibreOffice notices
-  Fonts in resources/fonts (Caveat, Dancing Script) - SIL Open Font License 1.1, full texts in the same folder\n
+  Fonts in resources/fonts (Caveat, Dancing Script, Great Vibes, Sacramento) - SIL Open Font License 1.1, full texts in the same folder\n
 LGPL libraries, shipped as separate replaceable files in resources/app.asar.unpacked:
   libvips and its dependencies (used by sharp) - LGPL-3.0 - https://github.com/lovell/sharp-libvips
   libheif and libde265 (libheif-js) - LGPL-3.0 - https://github.com/catdad-experiments/libheif-js\n
 Electron also contains Chromium and Node.js; their licences are in LICENSES.chromium.html next to the Docly program.
 PDFium: BSD-3-Clause and Apache-2.0, Copyright The PDFium Authors.`];
 parts.push(`${rule}\nqpdf ${qpdf}\n${rule}\n${spawnSync(process.platform === 'win32' ? 'vendor/qpdf/qpdf.exe' : 'vendor/qpdf/bin/qpdf', ['--copyright'], { encoding: 'utf8' }).stdout.trim()}`);
-for (const p of [...seen.values()].sort((a, b) => a.name.localeCompare(b.name))) parts.push(`${rule}\n${p.name} ${p.version} - ${p.license}\n${p.home}\n${rule}\n${p.text || 'Licence text not included in the package; see the project page.'}`);
-writeFileSync('THIRD_PARTY_NOTICES.txt', parts.join('\n\n').replace(/\r?\n/g, process.platform === 'win32' ? '\r\n' : '\n'));
-console.log(`notices: ${seen.size} packages`, [...seen.values()].filter((p) => !/MIT|Apache|BSD|ISC|0BSD|LGPL|MPL|Zlib|CC0|Unlicense/i.test(p.license)).map((p) => `${p.name}: ${p.license}`));
+const lines = (text) => text.replace(/\r?\n/g, process.platform === 'win32' ? '\r\n' : '\n');
+const packages = () => [...seen.values()].sort((a, b) => a.name.localeCompare(b.name)).map((p) => `${rule}\n${p.name} ${p.version} - ${p.license}\n${p.home}\n${rule}\n${p.text || 'Licence text not included in the package; see the project page.'}`);
+const check = () => console.log(`notices: ${seen.size} packages`, [...seen.values()].filter((p) => !/MIT|Apache|BSD|ISC|0BSD|LGPL|MPL|Zlib|CC0|Unlicense/i.test(p.license)).map((p) => `${p.name}: ${p.license}`));
+writeFileSync('THIRD_PARTY_NOTICES.txt', lines([...parts, ...packages()].join('\n\n')));
+check();
+
+// The Android app has the same interface and engine, but WebAssembly instead of native programs, and no LibreOffice.
+seen = new Map();
+['fontkit', '@embedpdf/pdfium', 'libheif-js', '@cantoo/pdf-lib', 'docx', 'bmp-ts', '@angular/core', '@angular/common', '@angular/router', '@angular/platform-browser', 'rxjs', 'tslib', '@fluentui/svg-icons', '@mssio/qpdf-wasm', '@jsquash/jpeg', 'utif2', 'buffer', 'path-browserify'].forEach((n) => add(n));
+const families = new Map();
+for (const file of [...Object.values(FONTS).map((f) => f.files[0]), ...Object.values(SIGNATURE_FONTS).map((f) => f.file)]) {
+  const font = openSync([`resources/fonts/${file}`, `vendor/libreoffice/share/fonts/truetype/${file}`].find(existsSync)), { license, licenseURL } = font.name.records;
+  families.set(font.familyName, `${font.familyName}\n${[font.copyright, license?.en, licenseURL?.en].filter(Boolean).join('\n').trim()}`);
+}
+const android = [`DOCLY FOR ANDROID - THIRD-PARTY NOTICES\n\nDocly includes the open-source software listed below. Each component keeps its own licence.\n
+PDFium: BSD-3-Clause and Apache-2.0, Copyright The PDFium Authors.
+libheif and libde265 (libheif-js) - LGPL-3.0 - https://github.com/catdad-experiments/libheif-js
+  Shipped as a separate file, assets/web/libheif.js. The source code of Docly and the script that builds this app are at https://github.com/hugotnbx/Docly,
+  so that the app can be built with another version of the library.`,
+`${rule}\nFonts\n${rule}\n${[...families.values()].join('\n\n')}`, `${rule}\nSIL Open Font License 1.1\n${rule}\n${readFileSync('resources/fonts/LICENSE-GreatVibes.txt', 'utf8').trim()}`];
+mkdirSync('dist', { recursive: true });
+writeFileSync('dist/notices-android.txt', [...android, ...packages()].join('\n\n').replaceAll('\r', ''));
+check();

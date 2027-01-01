@@ -1,0 +1,105 @@
+import path from 'node:path';
+import { readFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { expect, test as base } from '@playwright/test';
+import { pdfium } from '../../electron/engine/tools/pdfium';
+import { makePdf, pages } from '../e2e/util';
+import { root } from './browser';
+import { phone, type Phone } from './phone';
+
+/** Every test gets a freshly installed app, and fails when the page reports an error it did not expect. */
+const test = base.extend<{ p: Phone }>({ p: async ({}, use) => { const p = await phone(); await use(p); const { errors } = p; await p.close(); expect(errors).toEqual([]); } });
+const fixture = (n: string) => path.join(root, 'tests/fixtures', n);
+const pdf = (p: Phone, name: string, n = 2) => makePdf(path.join(p.dir, `${name}.pdf`), name, n);
+const toast = (p: Phone) => p.page.locator('.toast').last();
+const open = async (p: Phone, route: string, file: string) => { await p.go(route); await p.pick(() => p.page.click('.empty'), [file]); await expect(p.page.locator('.page, .sheet').first()).toBeVisible(); await p.page.waitForFunction(() => (document.querySelector('.page img, .sheet img') as HTMLImageElement | null)?.naturalWidth); };
+async function at(p: Phone, x: number, y: number, width = 300): Promise<[number, number]> { const b = (await p.page.locator('.page').first().boundingBox())!; return [b.x + (x * b.width) / width, b.y + (y * b.width) / width]; }
+async function dark(file: string, [x, y, w, h]: number[]): Promise<number> { const d = (await pdfium()).open(file); try { const r = d.render(0, 600, 800); let n = 0; for (let py = y * 2; py < (y + h) * 2; py++) for (let px = x * 2; px < (x + w) * 2; px++) if (r.data[(py * r.width + px) * 4] < 110) n++; return n / (w * h * 4); } finally { d.close(); } }
+
+test('every page fits the screen, and only offers what a phone can do', async ({ p }) => {
+  const { page } = p; await expect(page.locator('nav a:visible')).toHaveText(['Home', 'Convert', 'Organize', 'Annotate', 'Sign', 'More']);
+  await expect(page.locator('body')).not.toContainText(/Office|Word|computer|Drop/);
+  for (const [width, height] of [[360, 640], [412, 860], [860, 412], [800, 1280]]) {
+    await p.cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+    for (const route of ['/', '/category/convert', '/category/organize', '/category/tools', '/tool/merge', '/tool/compress', '/tool/watermark', '/editor', '/annotate', '/sign', '/activity', '/settings']) {
+      await p.go(route); const wide = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main, .page')].map((e) => e.scrollWidth - e.clientWidth)); expect(Math.max(...wide), `${route} at ${width}×${height}`).toBeLessThanOrEqual(0);
+      await expect(page.locator('main'), route).not.toContainText(/this computer|your computer|Drop (?!to add)/);
+    }
+  }
+  await p.go('/tool/office-to-pdf'); await expect(page.locator('main')).not.toContainText('Word');
+});
+test('sideways, a phone keeps its own layout, and signatures can still be drawn and saved', async ({ p }) => {
+  const { page } = p; await p.cdp.send('Emulation.setDeviceMetricsOverride', { width: 820, height: 390, deviceScaleFactor: 2, mobile: true });
+  await expect(page.locator('nav a:visible')).toHaveCount(6); await open(p, '/sign', await pdf(p, 'L')); const b = (await page.locator('.pad svg').boundingBox())!; expect(b.y + b.height).toBeLessThan(390);
+  await p.drag([b.x + 60, b.y + 100], [b.x + 120, b.y + 30], [b.x + 200, b.y + 120]); const use = page.getByRole('button', { name: 'Use signature' }); await use.click(); await expect(page.locator('dialog[open]')).toHaveCount(0);
+  for (const e of await page.locator('.toolbar .btn:visible, .toolbar .swatch:visible').all()) { const r = (await e.boundingBox())!; expect(r.x + r.width).toBeLessThanOrEqual(820); }
+  await page.screenshot({ path: path.join(root, 'tests/.tmp/sideways.png') });
+});
+test('merge: choose, convert, share, open, and find it again after a restart', async ({ p }) => {
+  const { page } = p, files = [await pdf(p, 'A'), await pdf(p, 'B', 3)];
+  await p.go('/tool/merge'); await p.pick(() => page.click('.empty'), files); await expect(page.locator('.files li')).toHaveCount(2); await expect(page.locator('.thumb img').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Merge', exact: true }).click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 20_000 });
+  const [name] = p.saved(); expect(p.saved()).toHaveLength(1); expect((await pages(path.join(p.downloads, name))).map((x) => x.text)).toEqual(['A1', 'A2', 'B1', 'B2', 'B3']);
+  await page.locator('.outcome').getByRole('button', { name: 'Share' }).click(); expect(p.calls).toContain(`share ["content://test/${name}"]`);
+  expect(p.calls.filter((c) => c.startsWith('busy'))[0]).toBe('busy true'); expect(p.calls.filter((c) => c.startsWith('busy')).at(-1)).toBe('busy false');
+  await page.reload(); await p.go('/'); await expect(page.locator('.recent')).toHaveCount(1); await expect(page.locator('.recent')).toContainText(name);
+  await page.locator('.recent').getByRole('button').first().click(); await expect.poll(() => p.calls).toContain(`open content://test/${name}`);
+});
+test('images: photos of several kinds become a PDF, and a PDF becomes pictures in a folder of their own', async ({ p }) => {
+  const { page } = p; await p.go('/tool/images-to-pdf'); await p.pick(() => page.click('.empty'), ['photo.jpg', 'quad.heic', 'quad.webp', 'quad.png'].map(fixture)); await expect(page.locator('.thumb img')).toHaveCount(4);
+  await page.locator('aside footer .btn').click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 30_000 }); const [name] = p.saved(); expect(await pages(path.join(p.downloads, name))).toHaveLength(4);
+  await p.go('/tool/pdf-to-images'); await p.pick(() => page.click('.empty'), [await pdf(p, 'Doc', 3)]); await page.locator('aside footer .btn').click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 30_000 });
+  const pictures = p.saved().filter((f) => /\/.*\.(png|jpg)$/.test(f)); expect(pictures).toHaveLength(3); expect(new Set(pictures.map((f) => f.split('/')[0])).size).toBe(1); expect(readFileSync(path.join(p.downloads, pictures[0])).length).toBeGreaterThan(1000);
+});
+test('page editor: tap to select, move, rotate and save', async ({ p }) => {
+  const { page } = p; await open(p, '/editor', await pdf(p, 'E', 4)); const sheet = (n: number) => page.locator('.sheet').nth(n);
+  await sheet(1).click(); await sheet(2).click(); await expect(page.locator('.title')).toContainText('2 selected'); await sheet(2).click(); await expect(page.locator('.title')).toContainText('1 selected');
+  await page.click('[aria-label="Move forward"]'); await page.click('[aria-label="Move forward"]'); await expect(page.locator('[aria-label="Move forward"]')).toBeEnabled(); await page.click('[title^="Rotate right"]');
+  await page.getByRole('button', { name: 'Save', exact: true }).click(); await expect(toast(p)).toContainText('Saved');
+  const out = await pages(path.join(p.downloads, p.saved()[0])); expect(out.map((x) => x.text)).toEqual(['E1', 'E3', 'E4', 'E2']); expect(out.map((x) => x.rotation)).toEqual([0, 0, 0, 90]);
+});
+test('annotate: a finger scrolls, writes, moves, zooms and copies', async ({ p }) => {
+  const { page } = p; await open(p, '/annotate', await pdf(p, 'N', 5)); const text = page.locator('.item[data-kind="text"]'), top = () => page.locator('.pages').evaluate((e) => Math.round(e.scrollTop));
+  const tool = (n: string) => page.getByRole('button', { name: n, exact: true }).click();
+  // Scrolling with the text tool chosen must not start a text.
+  await tool('Text'); await p.drag([200, 700], [200, 400]); await expect.poll(top).toBeGreaterThan(150); await expect(page.locator('.text-editor')).toHaveCount(0);
+  // A tap on a page that is still moving only stops it.
+  for (let last = -1, now = 0; last !== now; now = await top()) { last = now; await page.waitForTimeout(200); }
+  await page.locator('.pages').evaluate((e) => { e.scrollTop = 0; }); await page.waitForTimeout(500);
+  await p.tap(await at(p, 60, 60)); await expect(page.locator('.text-editor')).toBeFocused();
+  // Screen keyboards build words in steps, and the last one may not be finished when the text is left.
+  await p.cdp.send('Input.insertText', { text: 'Hello ' }); await p.cdp.send('Input.imeSetComposition', { text: 'wor', selectionStart: 3, selectionEnd: 3 }); await p.cdp.send('Input.imeSetComposition', { text: 'world', selectionStart: 5, selectionEnd: 5 });
+  await p.tap(await at(p, 150, 340)); await expect(page.locator('.text-editor')).toHaveCount(0); await expect(text).toHaveCount(1); await expect(text).toContainText('Hello world');
+  await tool('Select and move'); const spot = async () => { const b = (await text.boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as [number, number]; };
+  // A finger scrolls over an item that is not selected; once it is selected, the finger moves it.
+  await p.tap(await at(p, 150, 340)); const before = await spot(), scrolled = await top(); await p.tap(before); await expect(page.locator('.handle, .grip').first()).toBeVisible(); await p.drag(before, [before[0] + 60, before[1] + 90]); await expect.poll(async () => Math.round((await spot())[1] - before[1])).toBeGreaterThan(60); expect(await top()).toBe(scrolled);
+  await p.tap(await at(p, 150, 340)); await tool('Pen'); await p.drag(await at(p, 40, 300), await at(p, 120, 330), await at(p, 220, 290)); await expect(page.locator('.item[data-kind="pen"]')).toHaveCount(1); await tool('Select and move'); await p.tap(await at(p, 280, 380));
+  const width = async () => (await page.locator('.page').first().boundingBox())!.width, small = await width();
+  await p.touch('touchStart', [[180, 400], [230, 400]]); for (let i = 1; i <= 10; i++) { await p.touch('touchMove', [[180 - i * 6, 400], [230 + i * 6, 400]]); await page.waitForTimeout(16); } await p.touch('touchEnd', []); await expect.poll(width).toBeGreaterThan(small * 2);
+  await expect(page.locator('.item[data-kind="pen"]')).toHaveCount(1); await page.locator('.pages').evaluate((e) => { e.scrollTop = 0; e.scrollLeft = 0; });
+  const [x, y] = await at(p, 80, 200); await page.locator('.page .ink').first().evaluate((e, [clientX, clientY]) => e.dispatchEvent(new MouseEvent('contextmenu', { clientX, clientY, bubbles: true, cancelable: true })), [x, y]); await expect(page.getByRole('button', { name: 'Copy text' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save', exact: true }).click(); await expect(toast(p)).toContainText('Saved'); const file = path.join(p.downloads, p.saved()[0]); expect((await pages(file))[0].text).toContain('Hello world');
+});
+test('sign: draw a signature with a finger, place it, save, and find it again', async ({ p }) => {
+  const { page } = p; await open(p, '/sign', await pdf(p, 'S')); await expect(page.locator('dialog[open] h2')).toHaveText('New signature');
+  const b = (await page.locator('.pad svg').boundingBox())!; await p.drag([b.x + 60, b.y + 130], [b.x + 120, b.y + 40], [b.x + 170, b.y + 150], [b.x + 280, b.y + 80]);
+  await page.getByRole('button', { name: 'Use signature' }).click(); await expect(page.locator('dialog[open]')).toHaveCount(0); await p.tap(await at(p, 150, 100)); await expect(page.locator('.item[data-kind="ink"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Save', exact: true }).click(); await expect(toast(p)).toContainText('Saved'); expect(await dark(path.join(p.dir, 'S.pdf'), [90, 60, 120, 80])).toBe(0); expect(await dark(path.join(p.downloads, p.saved()[0]), [90, 60, 120, 80])).toBeGreaterThan(0.005);
+  await page.reload(); await open(p, '/sign', path.join(p.dir, 'S.pdf')); await expect(page.locator('.signs .sign')).toHaveCount(1); await page.locator('.signs .sign button').first().click(); await p.tap(await at(p, 100, 100)); await expect(page.locator('.item[data-kind="ink"]')).toHaveCount(1);
+});
+test('problems are explained, and nothing is left behind', async ({ p }) => {
+  const { page } = p; await p.go('/'); await writeFile(path.join(p.dir, 'empty.pdf'), '');
+  await p.go('/tool/merge'); await p.pick(() => page.click('.empty'), [fixture('report.docx'), path.join(p.dir, 'empty.pdf'), await pdf(p, 'A'), await pdf(p, 'B')]);
+  await expect(page.locator('body')).toContainText(/Word, Excel and PowerPoint|does not support/); p.fill(true);
+  for (const bad of ['report.docx', 'empty.pdf']) { const li = page.locator('.files li', { hasText: bad }); if (await li.count()) await li.getByRole('button', { name: /remove/i }).click(); }
+  await page.getByRole('button', { name: 'Merge', exact: true }).click(); await expect(page.locator('.outcome, .files')).toContainText([/not enough free space/], { timeout: 20_000 }); expect(p.saved()).toEqual([]);
+  p.fill(false); await page.getByRole('button', { name: 'Retry' }).click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 20_000 }); expect(p.saved()).toHaveLength(1);
+});
+test('files from other apps are opened, and the back button closes one thing at a time', async ({ p }) => {
+  const { page } = p; expect(await p.back()).toBe(false);
+  await p.hand([await pdf(p, 'Shared')]); await expect(page.locator('main')).toContainText('Shared.pdf'); await expect(page.locator('main')).toContainText('Sign');
+  await writeFile(path.join(p.dir, 'Nothing.pdf'), ''); await p.hand([path.join(p.dir, 'Nothing.pdf')]); await expect(toast(p)).toContainText('“Nothing.pdf”: This file is empty.');
+  await p.go('/settings'); await page.getByRole('radio', { name: 'Dark' }).click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); expect(p.calls.at(-1)).toBe('dark true');
+  await page.getByRole('button', { name: /licen[cs]es/i }).click(); await expect(page.locator('dialog.licenses')).toContainText('DOCLY FOR ANDROID - THIRD-PARTY NOTICES'); expect(await p.back()).toBe(true); await expect(page.locator('dialog.licenses')).toHaveCount(0); await expect(page).toHaveURL(/settings$/);
+  expect(await p.back()).toBe(true); await expect(page).not.toHaveURL(/settings$/);
+});

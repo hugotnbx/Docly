@@ -1,29 +1,36 @@
 @if (!s.pdf()) {
   <div class="start">
-    <header><button class="btn subtle icon" aria-label="Back" (click)="back()"><app-icon name="back" /></button><div><h1>Annotate PDF</h1><p class="muted">Read a PDF, and add text, images and drawings anywhere on its pages.</p></div></header>
+    <header><button class="btn subtle icon" aria-label="Back" (click)="back()"><app-icon name="back" /></button><div>@if (signing()) { <h1>Sign PDF</h1><p class="muted">Draw, type or import your signature, and place it on the page.</p> } @else { <h1>Annotate PDF</h1><p class="muted">Read a PDF, and add text, images, drawings and your signature anywhere on its pages.</p> }</div></header>
     <button class="empty" [appDrop]="['pdf']" (dropped)="receive($event)" (click)="browse()">
-      @if (loading()) { <span class="spinner"></span> } @else { <span class="fan"><i></i><i></i><i><app-icon name="pen" [size]="26" /></i></span> }
-      <h2>Drop a PDF here</h2><p class="muted">or <span class="t-accent">choose one from your computer</span></p>
+      @if (loading()) { <span class="spinner"></span> } @else { <span class="fan"><i></i><i></i><i><app-icon [name]="signing() ? 'signature' : 'pen'" [size]="26" /></i></span> }
+      @if (mobile) { <h2>Choose a PDF</h2><p class="muted">from this device</p> } @else { <h2>Drop a PDF here</h2><p class="muted">or <span class="t-accent">choose one from your computer</span></p> }
     </button>
   </div>
 } @else {
   <div class="toolbar" role="toolbar" aria-label="Document">
     <button class="btn subtle icon" title="Close document" aria-label="Close document" (click)="close()"><app-icon name="back" /></button>
-    <div class="title"><b class="ellipsis" [title]="s.pdf()!.path">{{ s.pdf()!.name }}@if (s.dirty()) { <span class="dot" title="Unsaved changes"></span> }</b><small class="muted">{{ plural(pages().length, 'page') }}</small></div>
+    <div class="title"><b class="ellipsis" [title]="s.pdf()!.path">{{ s.pdf()!.name }}@if (s.dirty()) { <span class="dot" title="Unsaved changes"></span> }</b><small class="muted">{{ mobile ? 'Page ' + pageNumber() + ' of ' + pages().length : plural(pages().length, 'page') }}</small></div>
     <span class="grow"></span>
     <label class="jump small muted">Page <input #n class="input" aria-label="Page number" inputmode="numeric" [value]="pageNumber()" (change)="goTo(+n.value); n.value = '' + pageNumber()" (focus)="n.select()" /> of {{ pages().length }}</label>
     <span class="sep"></span>
-    <button class="btn subtle icon" title="Zoom out (Ctrl+−)" aria-label="Zoom out" (click)="zoomTo(scale() / 1.25)"><app-icon name="zoomOut" /></button><button class="btn subtle pct" title="Fit to width (Ctrl+0)" (click)="fit()">{{ (scale() * 75).toFixed(0) }}%</button><button class="btn subtle icon" title="Zoom in (Ctrl++)" aria-label="Zoom in" (click)="zoomTo(scale() * 1.25)"><app-icon name="zoomIn" /></button>
+    <span class="zooms"><button class="btn subtle icon" title="Zoom out (Ctrl+−)" aria-label="Zoom out" (click)="zoomTo(scale() / 1.25)"><app-icon name="zoomOut" /></button><button class="btn subtle pct" title="Fit to width (Ctrl+0)" (click)="fit()">{{ (scale() * 75).toFixed(0) }}%</button><button class="btn subtle icon" title="Zoom in (Ctrl++)" aria-label="Zoom in" (click)="zoomTo(scale() * 1.25)"><app-icon name="zoomIn" /></button></span>
     <span class="sep"></span>
     <button class="btn subtle icon" [title]="s.undoLabel() ? 'Undo ' + s.undoLabel() + ' (Ctrl+Z)' : 'Undo'" aria-label="Undo" [disabled]="!s.undoLabel()" (click)="undo()"><app-icon name="undo" /></button>
     <button class="btn subtle icon" [title]="s.redoLabel() ? 'Redo ' + s.redoLabel() + ' (Ctrl+Y)' : 'Redo'" aria-label="Redo" [disabled]="!s.redoLabel()" (click)="redo()"><app-icon name="redo" /></button>
     <span class="sep"></span>
-    <button class="btn primary" [disabled]="saving() || (!s.items().length && !draft())" (click)="save()">@if (saving()) { <span class="spinner"></span> } @else { <app-icon name="save" /> }Save as…</button>
+    <button class="btn primary" [disabled]="saving() || (!s.items().length && !draft())" (click)="save()">@if (saving()) { <span class="spinner"></span> } @else { <app-icon name="save" /> }{{ mobile ? 'Save' : 'Save as…' }}</button>
   </div>
   <div class="toolbar second" role="toolbar" aria-label="Drawing tools">
     @for (t of tools; track t.id) { <button class="btn subtle icon tool" [class.on]="tool() === t.id" [attr.aria-pressed]="tool() === t.id" [title]="t.label + ' (' + t.key + ')'" [attr.aria-label]="t.label" (click)="choose(t.id)"><app-icon [name]="t.icon" /></button> }
     <button class="btn subtle icon tool" title="Image…" aria-label="Image" (click)="addImage()"><app-icon name="imageAdd" /></button>
+    <div class="drop"><button class="btn subtle icon tool" title="Signature (S)" aria-label="Signature" aria-haspopup="menu" [class.on]="tool() === 'sign'" [attr.aria-expanded]="signMenu()" (click)="$event.stopPropagation(); openSign()"><app-icon name="signature" /></button>
+      @if (signMenu()) { <div class="menu signs" role="menu" aria-label="Signatures" (click)="$event.stopPropagation()">
+        @for (g of signatures.list(); track g.id; let n = $index) { <div class="sign"><button role="menuitem" [attr.aria-label]="'Use signature ' + (n + 1)" (click)="use(g)">@if (g.kind === 'ink') { <svg [attr.viewBox]="'0 0 ' + g.width + ' ' + g.height"><path class="solid" [attr.d]="stampPath(g)" [attr.fill]="g.color" /></svg> } @else { <img [src]="g.image" alt="" /> }</button>
+          <button class="btn subtle icon s danger" [attr.aria-label]="'Delete signature ' + (n + 1)" title="Delete this signature" (click)="signatures.remove(g.id)"><app-icon name="delete" [size]="16" /></button></div> }
+        <button role="menuitem" (click)="newSignature()"><app-icon name="add" />New signature…</button>
+      </div> }</div>
     <span class="sep"></span>
+    <div class="options">
     @if (panel(); as p) {
       @if (p.kind === 'text') {
         <div class="drop"><button class="btn font" aria-haspopup="menu" aria-label="Font" title="Font" [attr.aria-expanded]="fontMenu()" (mousedown)="$event.preventDefault()" (click)="$event.stopPropagation(); openFonts()"><span class="ellipsis">{{ FONTS[p.font].name }}</span><app-icon name="chevronDown" [size]="12" /></button>
@@ -34,7 +41,7 @@
         <button class="btn subtle icon tool" title="Bold" aria-label="Bold" [class.on]="p.bold" [attr.aria-pressed]="p.bold" (mousedown)="$event.preventDefault()" (click)="style({ bold: !p.bold })"><app-icon name="bold" /></button>
         <button class="btn subtle icon tool" title="Italic" aria-label="Italic" [class.on]="p.italic" [attr.aria-pressed]="p.italic" [disabled]="!hasItalic(p.font)" (mousedown)="$event.preventDefault()" (click)="style({ italic: !p.italic })"><app-icon name="italic" /></button>
       } @else {
-        <input class="thick" type="range" aria-label="Thickness" title="Thickness" min="1" [max]="p.max" [value]="p.width" [style.--fill.%]="((p.width - 1) / (p.max - 1)) * 100" (input)="style({ width: +$any($event.target).value })" /><span class="small muted pt">{{ p.width }} pt</span>
+        @if (p.max) { <input class="thick" type="range" aria-label="Thickness" title="Thickness" min="1" [max]="p.max" [value]="p.width" [style.--fill.%]="((p.width - 1) / (p.max - 1)) * 100" (input)="style({ width: +$any($event.target).value })" /><span class="small muted pt">{{ p.width }} pt</span> }
       }
       <span class="swatches" role="group" aria-label="Colour">
         @for (c of p.kind === 'draw' && p.marker ? markers : colors; track c) { <button class="swatch" [class.on]="p.color === c" [style.background]="c" [attr.aria-label]="'Colour ' + c" [attr.aria-pressed]="p.color === c" (mousedown)="$event.preventDefault()" (click)="style({ color: c })"></button> }
@@ -45,23 +52,25 @@
     @if (s.current()) {
       <button class="btn subtle icon" title="Duplicate (Ctrl+D)" aria-label="Duplicate" (click)="duplicate()"><app-icon name="copy" /></button>
       <button class="btn subtle icon danger" title="Delete (Del)" aria-label="Delete" (click)="remove()"><app-icon name="delete" /></button>
-    } @else if (s.texts.page() !== undefined) { <button class="btn subtle" title="Copy (Ctrl+C)" (mousedown)="$event.preventDefault()" (click)="copyText()"><app-icon name="copy" />Copy text</button>
-    } @else { <span class="muted small hint">{{ draft() ? 'Press Esc when done' : tool() === 'select' ? 'Drag over text to copy it' : tool() === 'text' ? 'Click where the text should start' : 'Drag on the page to draw' }}</span> }
+    } @else if (s.texts.page() !== undefined) { <button class="btn subtle" title="Copy (Ctrl+C)" (mousedown)="$event.preventDefault()" (click)="copyText()"><app-icon name="copy" />Copy text</button>@if (mobile) { <button class="btn subtle" (click)="s.texts.all(s.texts.page()!)">Whole page</button> }
+    } @else { <span class="muted small hint">{{ hint() }}</span> }
+    </div>
   </div>
   <div class="area" [appDrop]="['image']" (dropped)="place($event)">
-    <div class="pages" #area (scroll)="scrolled()" (wheel)="wheel($event)" (pointerdown)="$event.target === $event.currentTarget && commit()">
+    <div class="pages" #area (touchstart)="pinchStart($event)" (touchmove)="pinch($event)" (touchend)="pinchEnd($event)" (touchcancel)="pinchEnd($event)" (scroll)="scrolled()" (wheel)="wheel($event)" (pointerdown)="$event.target === $event.currentTarget && commit()">
       @for (p of pages(); track $index; let i = $index) {
         <div class="page" [attr.data-page]="i + 1" [style.width.px]="p.width * scale()" [style.height.px]="p.height * scale()" (dragover)="over($event, i)">
           <img loading="lazy" draggable="false" [src]="url(i)" [alt]="'Page ' + (i + 1)" (load)="s.texts.load(s.pdf()!.docId, i)" />
           @let items = itemsOn(i);
           <!-- A layer of its own, blended with the page: marker colour must not cover the text. -->
           <svg class="marks" [attr.viewBox]="'0 0 ' + p.width + ' ' + p.height">@for (m of items; track m.uid) { @if (isMarker(m)) { <path [attr.d]="path(m)" [attr.stroke]="m.color" [attr.stroke-width]="m.width" /> } }</svg>
-          <svg class="ink" [attr.data-tool]="tool()" [attr.viewBox]="'0 0 ' + p.width + ' ' + p.height" (pointerdown)="down($event, i)" (mousedown)="$event.preventDefault()" (pointermove)="move($event, i)" (pointerup)="up($event)" (pointercancel)="up($event)" [class.over-text]="overText()" (dblclick)="double($event, i)">
+          <svg class="ink" [attr.data-tool]="tool()" [attr.viewBox]="'0 0 ' + p.width + ' ' + p.height" (pointerdown)="down($event, i)" (mousedown)="$event.preventDefault()" (pointermove)="move($event, i)" (pointerup)="up($event)" (pointercancel)="up($event)" [class.over-text]="overText()" (dblclick)="double($event, i)" (contextmenu)="hold($event, i)">
             @if (s.texts.page() === i) { @for (b of s.texts.boxes(); track $index) { <rect class="marked" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" /> } }
             @for (m of items; track m.uid) {
               <g class="item" [class.current]="m.uid === s.selected()" [attr.data-uid]="m.uid" [attr.data-kind]="m.kind === 'draw' ? m.shape : m.kind">
                 @switch (m.kind) {
                   @case ('draw') { @if (!isMarker(m)) { <path [attr.d]="path(m)" [attr.stroke]="m.color" [attr.stroke-width]="m.width" /> } <path class="hit" [attr.d]="path(m)" [attr.stroke-width]="m.width + 8 / scale()" /> }
+                  @case ('ink') { <svg [attr.x]="m.x" [attr.y]="m.y" [attr.width]="m.width" [attr.height]="m.height" [attr.viewBox]="'0 0 ' + m.size[0] + ' ' + m.size[1]" preserveAspectRatio="none"><path class="solid" [attr.d]="m.path" [attr.fill]="m.color" /></svg><rect class="hit" [attr.x]="m.x" [attr.y]="m.y" [attr.width]="m.width" [attr.height]="m.height" /> }
                   @case ('image') { <image [attr.href]="picture(m.path)" [attr.x]="m.x" [attr.y]="m.y" [attr.width]="m.width" [attr.height]="m.height" preserveAspectRatio="none" /> }
                   @case ('text') {
                     @let b = box(m);
@@ -72,9 +81,9 @@
               </g>
             }
             @if (frame(); as f) { @if (f.page === i) {
-              @if (f.grip) { <rect class="grip" data-grip [attr.stroke-width]="10 / scale()" [attr.x]="f.x" [attr.y]="f.y" [attr.width]="f.width" [attr.height]="f.height" /> }
+              @if (f.grip) { <rect class="grip" data-grip [attr.stroke-width]="(mobile ? 26 : 10) / scale()" [attr.x]="f.x" [attr.y]="f.y" [attr.width]="f.width" [attr.height]="f.height" /> }
               <rect class="frame-line" [class.typing]="f.typing" [attr.x]="f.x" [attr.y]="f.y" [attr.width]="f.width" [attr.height]="f.height" />
-              @for (d of f.handles; track d.id) { <circle class="handle" [attr.data-handle]="d.id" [style.cursor]="d.cursor" [attr.cx]="d.x" [attr.cy]="d.y" [attr.r]="5.5 / scale()" /> }
+              @for (d of f.handles; track d.id) { <circle class="handle" [attr.data-handle]="d.id" [style.cursor]="d.cursor" [attr.cx]="d.x" [attr.cy]="d.y" [attr.r]="(mobile ? 10 : 5.5) / scale()" /> }
             } }
           </svg>
           @if (draft(); as t) { @if (t.page === i) {
@@ -89,3 +98,4 @@
 }
 <app-dialog #pw heading="Password required"><div class="body"><p class="muted">“{{ pending() ? nameOf(pending()!) : '' }}” is protected. Enter its password to open it.</p><app-password action="Open" (entered)="load(pending()!, $event)" />@if (passwordError()) { <p class="small t-bad">{{ passwordError() }}</p> }</div></app-dialog>
 <app-dialog #discard heading="Discard your changes?"><div class="body"><p class="muted">“{{ s.pdf()?.name }}” has changes that are not saved. The original file stays as it is.</p><div class="actions"><button class="btn" (click)="discard.close()">Keep editing</button><button class="btn primary" (click)="confirmDiscard()">Discard</button></div></div></app-dialog>
+<app-signature-dialog (done)="use($event.signature, $event.keep)" />

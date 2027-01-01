@@ -88,8 +88,33 @@ jobs:
           compression-level: 0
           retention-days: 1
 
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/android
+      - name: Build and sign the APK
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          DOCLY_ANDROID_KEY: ${{ runner.temp }}/docly-android.p12
+          DOCLY_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEY" || { echo '::error::The secret ANDROID_KEY is missing'; exit 1; }
+          printf %s "$ANDROID_KEY" | base64 -d > "$DOCLY_ANDROID_KEY"
+          node scripts/build-android.mjs
+          rm "$DOCLY_ANDROID_KEY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Android
+          path: release/Docly-android-*.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
   publish:
-    needs: build
+    needs: [build, android]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:

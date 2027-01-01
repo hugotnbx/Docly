@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type { InputFile, JobError, PageRef, PdfInfo, Rotation } from '../../../../shared/contracts';
-import { api } from '../../state/api';
+import { api, compact } from '../../state/api';
 import { JobsStore, Unsaved } from '../../state/stores';
 
 export interface EditorPage { uid: number; source: number; index: number; rotate: Rotation; width: number; height: number; blank: boolean }
@@ -15,7 +15,7 @@ export class EditorState {
   readonly sources = signal<Source[]>([]);
   readonly pages = signal<EditorPage[]>([]);
   readonly selected = signal<ReadonlySet<number>>(new Set());
-  readonly zoom = signal(168);
+  readonly zoom = signal(compact() ? 116 : 168);
   private readonly undoStack = signal<Snapshot[]>([]);
   private readonly redoStack = signal<Snapshot[]>([]);
   private readonly saved = signal<EditorPage[]>([]);

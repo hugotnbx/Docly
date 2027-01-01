@@ -114,10 +114,11 @@ export class DropTarget {
   }
   private emit(files: FileInfo[]): void {
     const { good, rejected } = sortFiles(files, this.accepts());
-    if (rejected.length) this.toasts.show('bad', rejected.length === 1 ? `“${rejected[0].name}”: ${rejected[0].error?.message ?? 'this tool cannot use this type of file.'}` : `${rejected.length} files were skipped because this tool cannot use them.`);
+    if (rejected.length) this.toasts.show('bad', whySkipped(rejected));
     if (good.length) this.dropped.emit(good);
   }
 }
+export const whySkipped = (rejected: FileInfo[]) => (rejected.length === 1 ? `“${rejected[0].name}”: ${rejected[0].error?.message ?? 'this tool cannot use this type of file.'}` : `${rejected.length} files were skipped because this tool cannot use them.`);
 export function sortFiles(files: FileInfo[], accepts: FileKind[]): { good: FileInfo[]; rejected: FileInfo[] } {
   const ok = (f: FileInfo) => !f.error && (accepts.length ? accepts.includes(f.kind) : f.kind !== 'unsupported');
   return { good: files.filter(ok), rejected: files.filter((f) => !ok(f)) };
