@@ -1,3 +1,4 @@
+import { fromSvg } from '../../shared/logo';
 import { EngineError } from '../../electron/main/engine-error';
 import { JobQueue } from '../../electron/main/jobs';
 import { IMAGE_EXTENSIONS, kindOf, type DoclyApi, type FileInfo, type FileKind, type Job, type ModelInfo, type RecentItem, type Reply } from '../../shared/contracts';
@@ -30,7 +31,7 @@ function add(file: File): FileInfo {
   const key = `${file.name}|${file.size}|${file.lastModified}`, path = paths.get(key) ?? `/files/${paths.size + 1}/${file.name.replaceAll('/', '_')}`;
   const info: FileInfo = { path, name: file.name, size: file.size, kind: kindOf(file.name) };
   // Photo pickers and other apps do not always give a name with an ending.
-  if (info.kind === 'unsupported' && (file.type === 'application/pdf' || file.type.startsWith('image/'))) info.kind = file.type === 'application/pdf' ? 'pdf' : 'image';
+  if (info.kind === 'unsupported' && (file.type === 'application/pdf' || file.type.startsWith('image/'))) info.kind = file.type === 'application/pdf' ? 'pdf' : file.type.startsWith('image/svg') ? 'drawing' : 'image';
   if (!file.size) return { ...info, error: { code: 'empty', message: 'This file is empty.' } };
   if (info.kind === 'office') return { ...info, kind: 'unsupported', error: { code: 'unsupported', message: 'Word, Excel and PowerPoint files can only be converted in Docly for Windows and Linux.' } };
   if (info.kind === 'unsupported') return { ...info, error: { code: 'unsupported', message: 'Docly does not support this type of file.' } };
@@ -49,7 +50,7 @@ async function ensure(path: string): Promise<void> {
 }
 function choose(kinds: FileKind[], multiple: boolean): Promise<FileInfo[]> {
   return new Promise((resolve) => {
-    const accept = kinds.flatMap((k) => (k === 'pdf' ? ['application/pdf'] : k === 'image' ? ['image/*', ...IMAGE_EXTENSIONS.map((x) => `.${x}`)] : []));
+    const accept = kinds.flatMap((k) => (k === 'pdf' ? ['application/pdf'] : k === 'image' ? ['image/*', ...IMAGE_EXTENSIONS.map((x) => `.${x}`)] : k === 'drawing' ? ['image/svg+xml', '.svg'] : []));
     const input = Object.assign(document.createElement('input'), { type: 'file', multiple, accept: accept.join(','), hidden: true });
     input.id = 'docly-files';
     document.getElementById(input.id)?.remove();
@@ -141,6 +142,22 @@ window.doclyBack = () => {
   return true;
 };
 
+/** An SVG that Docly did not make, drawn as a picture. Only a page can do that, and a picture can neither run scripts nor load anything. */
+async function drawn(path: string): Promise<string> {
+  const text = await files.get(path)!.text(), to = `${path}.png`, image = new Image();
+  if (fromSvg(text) || files.has(to)) return fromSvg(text) ? path : to;
+  const bytes = new TextEncoder().encode(text); let data = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) data += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  image.src = `data:image/svg+xml;base64,${btoa(data)}`;
+  await image.decode().catch(() => { throw new EngineError({ code: 'corrupted', message: 'This drawing is damaged and could not be read.' }); });
+  const k = 1600 / Math.max(image.naturalWidth, image.naturalHeight, 1), canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(image.naturalWidth * k)), height: Math.max(1, Math.round(image.naturalHeight * k)) });
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+  if (!blob) throw new EngineError({ code: 'too-large', message: 'This drawing is too large for this device.' });
+  files.set(to, blob);
+  for (const e of [viewer, worker]) e.mount([[to, blob]]);
+  return to;
+}
 const free = (name: string) => `${OUTPUT}/${native.freeName('', name, false)}`;
 const noModel: ModelInfo = { status: 'missing', size: 0, received: 0 };
 const api: DoclyApi = {
@@ -160,6 +177,7 @@ const api: DoclyApi = {
   makeLogo: (path) => reply(() => viewer.logo(path)),
   // Removing backgrounds needs more memory and speed than a phone has. The interface does not offer it here.
   cutOut: async () => ({ ok: false, error: { code: 'unsupported', message: 'This is only available in Docly for Windows and Linux.' } }),
+  splitLogo: (path, detail) => reply(async () => { await ensure(path); return viewer.split(/\.svg$/i.test(path) || files.get(path)?.type === 'image/svg+xml' ? await drawn(path) : path, detail); }),
   modelInfo: async () => noModel, downloadModel: async () => noModel, removeModel: async () => noModel, cancelModel: async () => {}, onModel: () => () => {},
   submit: async (requests) => {
     for (const r of requests) for (const i of r.inputs) await ensure(i.path).catch(() => {});

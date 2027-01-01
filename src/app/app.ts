@@ -32,7 +32,7 @@ export class App {
     const [, a, b] = this.url().split('?')[0].split('/');
     if (!a) return 'home';
     if (a === 'editor') return 'organize';
-    if (a === 'qr-code' || a === 'remove-background') return 'tools';
+    if (a === 'qr-code' || a === 'remove-background' || a === 'edit-logo') return 'tools';
     if (a === 'tool') return toolById(b)?.category ?? '';
     return a === 'category' ? b : a;
   });

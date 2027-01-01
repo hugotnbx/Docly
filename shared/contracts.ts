@@ -142,6 +142,22 @@ export interface RemoveBackgroundOptions {
   crop: boolean;
   strokes: BrushStroke[];
 }
+/** Moves, turns and sizes an element, like the matrix of an SVG. */
+export type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number];
+/** Positions are those of the element before `at` is applied. A picture shows the original pixels, for areas that no colour or gradient describes. */
+export type LogoFill =
+  | { kind: 'solid'; color: string }
+  | { kind: 'gradient'; from: Point; to: Point; stops: { at: number; color: string }[] }
+  | { kind: 'picture'; x: number; y: number; width: number; height: number; image: string };
+/** One shape of a logo, as an SVG path of M, L, C and Z. */
+export interface LogoItem { id: number; name: string; d: string; at: Matrix; fill: LogoFill; opacity: number; hidden?: true; group?: number }
+/** The lowest element comes first. */
+export interface Logo { width: number; height: number; items: LogoItem[]; /** Came with its elements from a file that Docly saved. */ own?: true }
+/** 1: only the large shapes, 5: every detail. */
+export type LogoDetail = 1 | 2 | 3 | 4 | 5;
+export type LogoFormat = 'png' | 'svg' | 'pdf';
+/** `width`: of the PNG, in pixels. */
+export interface EditLogoOptions { logo: Logo; format: LogoFormat; width: number }
 /** The AI model that finds the subject of a photo. Downloaded once, when the user asks for it. */
 export interface ModelInfo { status: 'missing' | 'downloading' | 'ready'; size: number; received: number; error?: JobError }
 
@@ -165,6 +181,7 @@ export interface OperationOptions {
   annotate: AnnotateOptions;
   'qr-code': QrCodeOptions;
   'remove-background': RemoveBackgroundOptions;
+  'edit-logo': EditLogoOptions;
 }
 export type OperationId = keyof OperationOptions;
 
@@ -209,7 +226,7 @@ export interface Job {
   error?: JobError;
 }
 
-export type FileKind = 'pdf' | 'image' | 'office' | 'unsupported';
+export type FileKind = 'pdf' | 'image' | 'drawing' | 'office' | 'unsupported';
 export interface FileInfo {
   path: string;
   name: string;
@@ -255,6 +272,7 @@ export interface AppInfo { version: string; electron: string; tempBytes: number;
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: JobError };
 
 export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'webp', 'bmp', 'tif', 'tiff', 'gif'];
+export const DRAWING_EXTENSIONS = ['svg'];
 export const OFFICE_EXTENSIONS = ['docx', 'doc', 'odt', 'rtf', 'txt', 'pptx', 'ppt', 'odp', 'xlsx', 'xls', 'ods', 'csv'];
 
 export function extensionOf(name: string): string {
@@ -265,6 +283,7 @@ export function kindOf(name: string): FileKind {
   const ext = extensionOf(name);
   if (ext === 'pdf') return 'pdf';
   if (IMAGE_EXTENSIONS.includes(ext)) return 'image';
+  if (DRAWING_EXTENSIONS.includes(ext)) return 'drawing';
   if (OFFICE_EXTENSIONS.includes(ext)) return 'office';
   return 'unsupported';
 }
@@ -293,6 +312,8 @@ export interface DoclyApi {
   makeLogo(path: string): Promise<Reply<string>>;
   /** The photo without its background, as a WebP picture small enough for the screen. */
   cutOut(path: string): Promise<Reply<Uint8Array>>;
+  /** Separates a picture of a logo or drawing into its elements. */
+  splitLogo(path: string, detail: LogoDetail): Promise<Reply<Logo>>;
   modelInfo(): Promise<ModelInfo>;
   /** Ends when the model is there, or when the download failed or was cancelled. */
   downloadModel(): Promise<ModelInfo>;

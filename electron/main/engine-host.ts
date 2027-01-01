@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { utilityProcess, type UtilityProcess } from 'electron';
-import type { JobRequest, JobResult, PageText, PdfInfo, SignatureArt, SignatureSource } from '../../shared/contracts';
+import type { JobRequest, JobResult, Logo, LogoDetail, PageText, PdfInfo, SignatureArt, SignatureSource } from '../../shared/contracts';
 import type { EngineReply, EngineRequest } from '../../shared/engine-protocol';
 import { EngineError } from './engine-error';
 import { log } from './logger';
@@ -58,6 +58,7 @@ export class EngineHost {
   signature(source: SignatureSource) { return this.send<SignatureArt>({ type: 'signature', source }); }
   logo(path: string) { return this.send<string>({ type: 'logo', path }); }
   cutOut(path: string) { return this.send<Uint8Array>({ type: 'cutout', path }); }
+  split(path: string, detail: LogoDetail) { return this.send<Logo>({ type: 'split', path, detail }); }
   image(path: string, width: number) { return this.send<Uint8Array>({ type: 'image', path, width }); }
   /** Starts the process ahead of the first file, which would otherwise wait for it. */
   async warm(): Promise<void> { await this.send({ type: 'warm' }).catch((e) => log('warn', `${this.name} engine did not warm up`, e)); }

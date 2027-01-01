@@ -16,6 +16,7 @@ export const engineOptions = {
       // Some libraries mention these for Node, in code that a browser never reaches. The AI runtime is only used on the desktop.
       build.onResolve({ filter: /^(fs|path|crypto|ws|module|onnxruntime-node)$/ }, () => ({ path: 'none', namespace: 'none' }));
       build.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'module.exports = {};' }));
+      build.onResolve({ filter: /^\.\.\/tools\/draw-logo$/ }, () => ({ path: at('mobile/engine/draw-logo.ts') }));
       build.onResolve({ filter: /^\.\/process$/ }, (a) => (a.importer.includes('engine') ? { path: at('mobile/engine/process.ts') } : undefined));
     },
   }],

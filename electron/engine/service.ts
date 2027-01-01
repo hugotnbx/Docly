@@ -1,4 +1,5 @@
 import { toJobError } from './core/errors';
+import { openLogo } from './operations/edit-logo';
 import { makeLogo } from './operations/qr-code';
 import { cutOutPreview } from './operations/remove-background';
 import { preview } from './preview';
@@ -19,6 +20,7 @@ async function handle(m: EngineRequest, post: (m: EngineReply) => void): Promise
     case 'signature': return { id: m.id, type: 'ok', value: await makeSignature(m.source) };
     case 'logo': return { id: m.id, type: 'ok', value: await makeLogo(m.path) };
     case 'cutout': return { id: m.id, type: 'ok', value: await cutOutPreview(m.path) };
+    case 'split': return { id: m.id, type: 'ok', value: await openLogo(m.path, m.detail) };
     case 'image': return { id: m.id, type: 'ok', value: await preview.image(m.path, m.width) };
     case 'run': {
       const controller = new AbortController();

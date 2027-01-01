@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 import { makePdf, pages } from '../e2e/util';
 import { scan } from '../scan';
 import { APP, Device, adb, press, put, root, shell, top, until, wait } from './device';
@@ -82,6 +83,14 @@ test('a QR code is typed, saved as a picture, and still there after Docly was st
   await d.press('button:has-text("Save as")'); await d.press('dialog[open] button:has-text("PNG picture")'); await expect(d.page.locator('.toast').last()).toContainText('Saved'); expect(await scan(d.pull(created()))).toBe(`https://example.com/${run}`);
   await d.press('button:has-text("Add to my codes")'); const card = () => d.page.locator('li.card').filter({ hasText: run }); await expect(card()).toHaveCount(1);
   await wait(2000); await d.close(); shell(`am force-stop ${APP}`); await d.start(); await d.go('/qr-code'); await expect(card()).toHaveCount(1); d.picture('qr-list'); await d.go('/qr-code/new'); d.picture('qr-editor');
+});
+test('a logo is separated, an element is moved with a finger, and the result is saved', async () => {
+  known = d.saved(); const file = path.join(tmp, `sign-${run}.png`); await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#ffffff"/><circle cx="150" cy="200" r="110" fill="#1d4ed8"/><rect x="330" y="120" width="120" height="100" fill="#dc2626"/></svg>')).png().toFile(file);
+  await d.start(`-a android.intent.action.VIEW -t image/png -d ${await put(file)} ${read}`); await d.press('.chosen button:has-text("Edit logo")'); await expect(d.page.locator('.sheet .item')).toHaveCount(3);
+  const spot = async (x: number, y: number): Promise<[number, number]> => { const b = (await d.page.locator('.sheet').boundingBox())!; return [b.x + (x * b.width) / 600, b.y + (y * b.height) / 400]; };
+  d.swipe(await spot(390, 170), await spot(390, 320)); await expect(d.page.locator('.edit h2')).toHaveText('Shape 2'); await expect(d.page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled(); d.picture('logo');
+  await d.press('button:has-text("Save")'); await d.press('dialog[open] .primary'); await expect(d.page.locator('.toast').last()).toContainText('Saved');
+  const { data, info } = await sharp(d.pull(created())).removeAlpha().raw().toBuffer({ resolveWithObject: true }), px = (x: number, y: number) => [...data.subarray((y * info.width + x) * info.channels).subarray(0, 3)]; expect(px(390, 140)).toEqual([255, 255, 255]); expect(px(390, 310)).toEqual([220, 38, 38]);
 });
 test('light and dark, rotation, and a page that crashes', async () => {
   shell('cmd uimode night yes'); await expect(d.page.locator('html')).toHaveAttribute('data-theme', 'dark'); shell('cmd uimode night no'); await expect(d.page.locator('html')).toHaveAttribute('data-theme', 'light');

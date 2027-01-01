@@ -2,6 +2,7 @@ import type { OperationId } from '../../../shared/contracts';
 import type { Operation } from '../core/operation';
 import { annotate } from './annotate';
 import { compress } from './compress';
+import { editLogo } from './edit-logo';
 import { imagesToPdf } from './images-to-pdf';
 import { officeToPdf } from './office-to-pdf';
 import { assemble, merge, rotate, split } from './organize';
@@ -17,5 +18,5 @@ import { headerFooter, pageNumbers, watermark } from './stamps';
 export const operations: { [K in OperationId]: Operation<K> } = {
   'images-to-pdf': imagesToPdf, 'office-to-pdf': officeToPdf, 'pdf-to-images': pdfToImages, 'pdf-to-text': pdfToText, 'pdf-to-docx': pdfToDocx,
   merge, split, assemble, rotate, compress, watermark, 'page-numbers': pageNumbers, 'header-footer': headerFooter, metadata, protect, unlock, annotate,
-  'qr-code': qrCode, 'remove-background': removeBackground,
+  'qr-code': qrCode, 'remove-background': removeBackground, 'edit-logo': editLogo,
 };

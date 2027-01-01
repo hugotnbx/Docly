@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { listPackage } from '@electron/asar';
@@ -66,6 +66,17 @@ test('a QR code is made and kept in the packaged app', async () => {
   try {
     await d.go('/qr-code/new'); await page.getByLabel('Link', { exact: true }).click(); await page.keyboard.type('example.com/menu'); expect(await scan(await page.locator('aside app-qr-picture').screenshot())).toBe('https://example.com/menu');
     await page.getByRole('button', { name: 'Add to my codes' }).click(); await expect(page.locator('li.card')).toHaveCount(1); await page.reload(); await expect(page.locator('li.card')).toHaveCount(1); expect(d.log()).not.toMatch(/error/i);
+  } finally { await d.close(); }
+});
+test('a logo is separated, recoloured and saved in the packaged app', async () => {
+  const d = await start(); const { page } = d, logo = path.join(d.dir, 'sign.svg'), result = path.join(d.dir, 'sign - edited.png');
+  try {
+    writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#ffffff"/><circle cx="150" cy="200" r="110" fill="#1d4ed8"/><rect x="330" y="120" width="120" height="100" fill="#dc2626"/></svg>');
+    await d.go('/edit-logo'); await d.drop('.empty', [logo]); await expect(page.locator('.sheet .item')).toHaveCount(3); await page.getByLabel('Change #dc2626').fill('#16a34a'); await expect(page.locator('.sheet path[fill="#16a34a"]')).toHaveCount(1);
+    // The Save dialog cannot be answered here, so the last step goes around the interface.
+    await page.evaluate(async (p) => { const r = await window.docly.splitLogo(p, 3); if (!r.ok) throw new Error(r.error.message); const items = r.value.items.slice(1).map((i) => (i.fill.kind === 'solid' && i.fill.color === '#dc2626' ? { ...i, fill: { ...i.fill, color: '#16a34a' } } : i)); await window.docly.submit([{ operation: 'edit-logo', inputs: [{ path: p }], options: { logo: { ...r.value, items }, format: 'png', width: 600 } }]); }, logo);
+    await expect.poll(() => existsSync(result), { timeout: 60_000 }).toBe(true);
+    const { data, info } = await sharp(result).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), px = (x: number, y: number) => [...data.subarray((Math.round(y * info.height) * info.width + Math.round(x * info.width)) * 4).subarray(0, 4)]; expect(px(0.65, 0.42)).toEqual([22, 163, 74, 255]); expect(px(0.25, 0.5)).toEqual([29, 78, 216, 255]); expect(px(0.02, 0.02)[3]).toBe(0); expect(d.log()).not.toMatch(/error/i);
   } finally { await d.close(); }
 });
 // The only test that uses the internet: the real model, from its real address, as a user downloads it.

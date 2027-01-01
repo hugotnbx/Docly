@@ -35,6 +35,7 @@ const ALL: Tool[] = [
   { id: 'page-numbers', title: 'Page numbers', text: 'Number pages in the style and corner you like.', icon: 'number', category: 'tools', accepts: ['pdf'], action: 'Add page numbers', mode: 'each', formats: 'PDF' },
   { id: 'header-footer', title: 'Header and footer', text: 'Add a title, date, file name or page count to every page.', icon: 'header', category: 'tools', accepts: ['pdf'], action: 'Add header and footer', mode: 'each', formats: 'PDF' },
   { id: 'remove-background', title: 'Remove background', text: 'Cut people, animals and objects out of photos with an AI that runs on this computer.', icon: 'cutout', category: 'tools', accepts: ['image'], action: 'Save', mode: 'each', formats: 'JPG, PNG, HEIC, WEBP, BMP, TIFF, GIF', desktop: true },
+  { id: 'edit-logo', title: 'Edit logo', text: 'Separate a logo or drawing into elements. Recolour, move or delete each one.', icon: 'logo', category: 'tools', accepts: ['image', 'drawing'], action: 'Save', mode: 'each', formats: 'PNG, JPG, SVG, WEBP, HEIC, BMP, TIFF, GIF' },
   { id: 'qr-code', title: 'QR codes', text: 'Make codes for links, text, Wi-Fi and contacts, and keep them in a list.', icon: 'qrCode', category: 'tools', accepts: [], action: 'Save', mode: 'each', formats: '' },
   { id: 'metadata', title: 'Document info', text: 'View and edit the title, author, subject and keywords.', icon: 'tag', category: 'tools', accepts: ['pdf'], action: 'Save info', mode: 'each', formats: 'PDF' },
   { id: 'protect', title: 'Protect', text: 'Encrypt with a password and limit printing, copying or editing.', icon: 'lock', category: 'tools', accepts: ['pdf'], action: 'Protect', mode: 'each', formats: 'PDF' },
@@ -43,7 +44,7 @@ const ALL: Tool[] = [
 /** Office documents need LibreOffice, and the AI for photos needs more memory than a phone has. A phone has fewer sections, so compressing joins the other tools. */
 export const TOOLS = mobile ? ALL.filter((t) => !t.desktop).map((t): Tool => (t.category === 'optimize' ? { ...t, category: 'tools' } : t)) : ALL;
 export const toolById = (id: string) => TOOLS.find((t) => t.id === id);
-const OWN_PAGE: Tool['id'][] = ['editor', 'annotate', 'sign', 'remove-background', 'qr-code'];
+const OWN_PAGE: Tool['id'][] = ['editor', 'annotate', 'sign', 'remove-background', 'edit-logo', 'qr-code'];
 /** Tools that show the work itself instead of a list of files. */
 export const hasOwnPage = (t: Tool) => OWN_PAGE.includes(t.id);
 export const toolLink = (t: Tool) => (hasOwnPage(t) ? `/${t.id}` : `/tool/${t.id}`);
@@ -63,6 +64,7 @@ export function defaultOptions(id: OperationId, s: Settings): OperationOptions[O
     rotate: { mode: 'rotate', angle: 90, pages: '' },
     'qr-code': { content: { kind: 'link', url: '' }, design: { dark: '#000000', light: '#ffffff' }, format: 'png' },
     'remove-background': { background: 'none', color: '#ffffff', imagePath: '', format: 'png', crop: false, strokes: [] },
+    'edit-logo': { logo: { width: 1, height: 1, items: [] }, format: 'png', width: 1 },
   };
   return structuredClone(all[id]);
 }

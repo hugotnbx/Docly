@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+### Added
+- Edit logo: open a logo, icon or flat drawing, and Docly separates it into elements on layers of their own. Change the colour of one element, or replace a colour everywhere. Move, resize, rotate, reorder, group, duplicate, hide and delete elements, cut one out of another, and fill holes. Save the logo or only some of its elements as a transparent PNG, as SVG or as PDF. An SVG saved by Docly can be opened again to continue. Everything happens on your device, without AI and without a download.
+
 ## 1.3.0
 
 ### Added

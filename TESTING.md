@@ -75,6 +75,25 @@ Most tests of Remove background use a tiny model that the tests make themselves,
 
 Another test lists what is inside the package. It was added because a wrong line in the build settings made the packager collect the whole project folder, signing key included. That build stopped with an error and was never published.
 
+### Edit logo (added for 1.4.0)
+
+Results on Windows 11, 1 January 2027:
+
+| Suite | Result |
+|---|---|
+| Unit and integration | 199 of 199 passed |
+| End to end | 57 of 57 passed |
+| Packaged app | 9 of 9 passed |
+| Android engine in a browser | 160 of 160 passed |
+| Android pages at the size of a phone | 12 of 12 passed |
+| Android app on an emulator | 11 of 11 passed |
+
+The engine tests separate a drawn sign with known shapes: sharp, at 40% of its size, and as a JPG of quality 70. Every time they expect exactly those shapes, in the right colours and with their edges in the right place. They also cover gradients, transparency, the five levels of detail, a picture that is not a logo, and files saved as PNG, SVG and PDF, whose pixels are checked. The same tests run in the Android engine. The interface tests compare the colours on screen after every change, and the saved files with them.
+
+One run on the emulator, while all engine tests kept the computer busy, failed 2 of 11: after the app was stopped by force, a new QR code was gone, and the signature dialog did not open as expected. Alone, all 11 passed. Measured separately, the web view kept what was saved one second before a forced stop when the computer was idle, but lost it once after half a second under heavy load. That explains the lost QR code; the signature dialog is not fully explained. Saved signatures, QR codes and settings on Android have been stored in this way since 1.2.0.
+
+These tests showed several faults during development: blurred edges that became elements, a shift of half a pixel when small pictures were enlarged, and an element that disappeared below the background.
+
 ### Large files, in the packaged app
 
 Test PC: Windows 11, 8 logical processors, 32 GB of memory. The PDF is 305 MB with 49 full-page photos. Memory is the highest total of all Docly processes and counts shared memory more than once.
@@ -110,6 +129,7 @@ A 1,500-page PDF is also opened, edited and saved in the end-to-end tests.
 - The system's file dialogs themselves. Tests supply the answer they would give.
 - Opening converted files in Microsoft Word. LibreOffice opens them correctly.
 - QR codes with the camera of a real phone. Their text follows the usual formats for Wi-Fi, contacts and e-mail, but each phone decides what it does with them.
+- Edit logo with many kinds of real logos. The samples are drawn by the tests, apart from Docly's own logo.
 - Removing backgrounds on computers with less than 8 GB of memory, and how well it works on many kinds of photos.
 - Documents that link to a network share (`\\server\...`). Web links are tested: opening them contacts no server.
 - An independent security review.

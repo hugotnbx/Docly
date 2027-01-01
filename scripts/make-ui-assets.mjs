@@ -12,6 +12,7 @@ const icons = {
   zoomIn: 'zoom_in', zoomOut: 'zoom_out', drag: 're_order_dots_vertical', retry: 'arrow_clockwise', stop: 'record_stop', eye: 'eye', eyeOff: 'eye_off', extract: 'document_arrow_right', insert: 'document_add', blank: 'document', replace: 'document_sync', selectAll: 'select_all_on', upload: 'arrow_upload', shield: 'shield_checkmark', sun: 'weather_sunny', moon: 'weather_moon', monitor: 'desktop', back: 'arrow_left', broom: 'broom', more: 'more_horizontal', sparkle: 'sparkle',
   cursor: 'cursor', text: 'text_t', pen: 'pen', highlighter: 'highlight', line: 'line', arrow: 'arrow_up_right', rectangle: 'rectangle_landscape', ellipse: 'oval', imageAdd: 'image_add', bold: 'text_bold', italic: 'text_italic', signature: 'signature', share: 'share',
   qrCode: 'qr_code', link: 'link', wifi: 'wifi_1', person: 'person', mail: 'mail', call: 'call', edit: 'edit', cutout: 'scan_object', eraser: 'eraser', brush: 'paint_brush', download: 'arrow_download',
+  logo: 'shapes', layers: 'layer', group: 'group', forward: 'position_forward', backward: 'position_backward', toFront: 'position_to_front', toBack: 'position_to_back', hole: 'shape_subtract', color: 'color', crop: 'crop', bucket: 'paint_bucket',
 };
 const out = {};
 for (const [name, spec] of Object.entries(icons)) {

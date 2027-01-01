@@ -18,6 +18,7 @@ export const routes: Routes = [
   { path: 'qr-code/new', ...qrEditor },
   { path: 'qr-code/:id', ...qrEditor },
   { path: 'remove-background', canActivate: [() => !!toolById('remove-background') || home()], loadComponent: () => import('./pages/cutout/cutout').then((m) => m.CutoutPage) },
+  { path: 'edit-logo', loadComponent: () => import('./pages/logo/logo').then((m) => m.LogoPage) },
   { path: 'activity', loadComponent: () => import('./pages/activity/activity').then((m) => m.ActivityPage) },
   { path: 'settings', loadComponent: () => import('./pages/settings/settings').then((m) => m.SettingsPage) },
   { path: '**', redirectTo: '' },

@@ -1,5 +1,5 @@
 import { EngineError } from '../../electron/main/engine-error';
-import type { JobRequest, JobResult, PageText, PdfInfo, SignatureArt, SignatureSource } from '../../shared/contracts';
+import type { JobRequest, JobResult, Logo, LogoDetail, PageText, PdfInfo, SignatureArt, SignatureSource } from '../../shared/contracts';
 import type { EngineRequest } from '../../shared/engine-protocol';
 import type { Files, FromWorker, ToWorker } from '../protocol';
 
@@ -61,6 +61,7 @@ export class Engine {
   text(docId: string, index: number) { return this.send<PageText>({ type: 'text', docId, index }); }
   signature(source: SignatureSource) { return this.send<SignatureArt>({ type: 'signature', source }); }
   logo(path: string) { return this.send<string>({ type: 'logo', path }); }
+  split(path: string, detail: LogoDetail) { return this.send<Logo>({ type: 'split', path, detail }); }
   image(path: string, width: number) { return this.send<Uint8Array>({ type: 'image', path, width }); }
   async warm(): Promise<void> { await this.send({ type: 'warm' }).catch(() => {}); }
 }

@@ -1,6 +1,6 @@
 <p align="center"><img src="public/logo-320.png" width="120" alt="Docly logo"></p>
 <h1 align="center">Docly</h1>
-<p align="center">Convert files to and from PDF, edit, annotate and sign PDFs, make QR codes and cut out photos, on your own computer or phone.<br>No account, no upload. Everything works offline.</p>
+<p align="center">Convert files to and from PDF, edit, annotate and sign PDFs, make QR codes, recolour logos and cut out photos, on your own computer or phone.<br>No account, no upload. Everything works offline.</p>
 
 <p align="center"><img src=".github/images/home.png" width="820" alt="The Docly home page"></p>
 
@@ -8,10 +8,10 @@
 
 | System | File | For |
 |---|---|---|
-| **Windows** | [**Docly-windows-x64-Setup-1.3.0.exe**](../../releases/download/v1.3.0/Docly-windows-x64-Setup-1.3.0.exe) | Windows 11, 64-bit |
-| **Linux** | [**Docly-linux-x64-1.3.0.deb**](../../releases/download/v1.3.0/Docly-linux-x64-1.3.0.deb) | Ubuntu, Debian, Linux Mint and similar, 64-bit |
-| **Linux** | [**Docly-linux-x64-1.3.0.AppImage**](../../releases/download/v1.3.0/Docly-linux-x64-1.3.0.AppImage) | Other distributions, 64-bit |
-| **Android** | [**Docly-android-1.3.0.apk**](../../releases/download/v1.3.0/Docly-android-1.3.0.apk) | Phones and tablets with Android 10 or later |
+| **Windows** | [**Docly-windows-x64-Setup-1.4.0.exe**](../../releases/download/v1.4.0/Docly-windows-x64-Setup-1.4.0.exe) | Windows 11, 64-bit |
+| **Linux** | [**Docly-linux-x64-1.4.0.deb**](../../releases/download/v1.4.0/Docly-linux-x64-1.4.0.deb) | Ubuntu, Debian, Linux Mint and similar, 64-bit |
+| **Linux** | [**Docly-linux-x64-1.4.0.AppImage**](../../releases/download/v1.4.0/Docly-linux-x64-1.4.0.AppImage) | Other distributions, 64-bit |
+| **Android** | [**Docly-android-1.4.0.apk**](../../releases/download/v1.4.0/Docly-android-1.4.0.apk) | Phones and tablets with Android 10 or later |
 
 These links lead to the latest version. For older versions and release notes, see [**all releases**](../../releases).
 
@@ -19,7 +19,7 @@ These links lead to the latest version. For older versions and release notes, se
 
 ### Windows
 
-1. Download `Docly-windows-x64-Setup-1.3.0.exe` and open it.
+1. Download `Docly-windows-x64-Setup-1.4.0.exe` and open it.
 2. Windows may show "Windows protected your PC", because the installer is not signed. Choose **More info**, then **Run anyway**.
 3. Follow the steps. Docly is installed for your user account only and needs no administrator rights.
 
@@ -30,7 +30,7 @@ To remove it, open **Settings › Apps › Installed apps**, find Docly and choo
 In the folder that contains the download, run:
 
 ```bash
-sudo apt install ./Docly-linux-x64-1.3.0.deb
+sudo apt install ./Docly-linux-x64-1.4.0.deb
 ```
 
 Docly then appears in your applications menu. To remove it, run `sudo apt remove docly`.
@@ -38,8 +38,8 @@ Docly then appears in your applications menu. To remove it, run `sudo apt remove
 ### Other Linux distributions
 
 ```bash
-chmod +x Docly-linux-x64-1.3.0.AppImage
-./Docly-linux-x64-1.3.0.AppImage
+chmod +x Docly-linux-x64-1.4.0.AppImage
+./Docly-linux-x64-1.4.0.AppImage
 ```
 
 To remove it, delete the file.
@@ -49,7 +49,7 @@ To remove it, delete the file.
 
 ### Android
 
-1. On the phone, download `Docly-android-1.3.0.apk` and open it.
+1. On the phone, download `Docly-android-1.4.0.apk` and open it.
 2. Android asks whether your browser may install apps, because Docly does not come from an app store. Allow it for this once.
 3. Choose **Install**. Play Protect may add a warning about an unknown developer.
 
@@ -73,6 +73,7 @@ Each release includes `SHA256SUMS.txt`, so you can check that a download is inta
 | Sign | Draw your signature, type your name, or use a photo of a signature on paper, and place it on any page |
 | Optimize | Compress, with the size before and after |
 | Photos | Remove the background of one or many photos, correct the result with a brush, and choose a transparent, coloured or picture background (Windows and Linux) |
+| Logos | Separate a logo or flat drawing into elements, then recolour, move, resize, rotate, group or delete each one. Save as transparent PNG, SVG or PDF |
 | QR codes | Codes for links, text, Wi-Fi, contacts, e-mail and phone numbers, with your colours and logo, as PNG, SVG or PDF. Kept in a list to change or reuse |
 | More tools | Watermark, page numbers, header and footer, document info, protect, unlock |
 
@@ -100,6 +101,7 @@ The Android version has the same tools and the same engine, with these differenc
 | Documents → PDF | DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF, TXT, CSV, and the older DOC, XLS, PPT | Good. The built-in LibreOffice does the conversion, so line breaks and fonts can differ from Microsoft Office |
 | PDF → images | JPG, PNG, WEBP, TIFF | Full |
 | Photo → photo without background | From all image formats above, to PNG, WEBP or JPG | Good with a clear subject. Hair, glass and busy scenes may need the brush |
+| Logo → separate elements | From all image formats above and SVG, to PNG, SVG or PDF | Good for flat drawings. Gradients become one element; photos are not suited |
 | PDF → text | TXT | Full, for PDFs that contain text |
 | PDF → Word | DOCX | Partial. Text, headings, lists, tables with borders, pictures and column positions are rebuilt; complex layouts will differ |
 
@@ -114,6 +116,7 @@ The Android version has the same tools and the same engine, with these differenc
 - Merging keeps the bookmarks of the first file only.
 - Any edit invalidates a digital signature. Docly says so when it happens.
 - A QR code holds its content itself. Changing or deleting it in Docly does not affect copies you already printed or shared. An image cannot be put in a code; link to it instead.
+- Edit logo finds elements by their colour and shape. Text becomes shapes: it can be recoloured and moved, but not retyped. What an element covered is not in the picture, so the element below simply continues there. Shadows, textures and poor JPGs give more elements than you may want; the **Detail** slider helps.
 - Removing backgrounds uses about 850 MB of memory while it works. Photos can have up to 100 megapixels.
 - HEIC uses the HEVC codec, which is covered by patents in some countries.
 

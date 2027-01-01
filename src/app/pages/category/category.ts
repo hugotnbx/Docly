@@ -6,7 +6,7 @@ import { Icon } from '../../ui/controls';
 const TEXT: Record<string, [string, string]> = {
   convert: ['Convert', 'Move between PDF, images, Office documents and plain text.'],
   organize: ['Organize PDF', 'Arrange pages and documents exactly the way you want them.'],
-  tools: ['More tools', 'Stamp, label and protect PDFs, and make QR codes.'],
+  tools: ['More tools', 'Stamp, label and protect PDFs, edit logos, and make QR codes.'],
 };
 @Component({
   selector: 'app-category', imports: [RouterLink, Icon],

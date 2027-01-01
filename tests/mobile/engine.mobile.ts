@@ -14,7 +14,7 @@ import type { Result } from './vitest';
  * Runs the desktop engine's own tests on the Android engine, in a real browser.
  * Left out: the tests of Office conversion, which Android does not have, and the network test, which starts programs.
  */
-const FILES = ['unit/core', 'unit/qr', 'integration/annotate', 'integration/images', 'integration/organize', 'integration/pdf-to-word', 'integration/preview', 'integration/qr-code', 'integration/signature', 'integration/tools'];
+const FILES = ['unit/core', 'unit/logo', 'unit/qr', 'integration/annotate', 'integration/edit-logo', 'integration/images', 'integration/organize', 'integration/pdf-to-word', 'integration/preview', 'integration/qr-code', 'integration/signature', 'integration/tools'];
 const truetype = 'vendor/libreoffice/share/fonts/truetype', at = (p: string) => path.join(root, p);
 const needed = [
   'node_modules/@embedpdf/pdfium/dist/pdfium.wasm', ...readdirSync(at('tests/fixtures')).map((f) => `tests/fixtures/${f}`),

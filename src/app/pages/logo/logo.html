@@ -1,0 +1,133 @@
+<!-- One element, for the picture and for the list. `pre` keeps the two sets of names apart. -->
+<ng-template #shape let-i let-pre="pre">
+  @switch (i.fill.kind) {
+    @case ('solid') { <svg:path [attr.d]="i.d" [attr.fill]="i.fill.color" fill-rule="evenodd" /> }
+    @case ('gradient') {
+      <svg:linearGradient [attr.id]="pre + i.id" gradientUnits="userSpaceOnUse" [attr.x1]="i.fill.from[0]" [attr.y1]="i.fill.from[1]" [attr.x2]="i.fill.to[0]" [attr.y2]="i.fill.to[1]">@for (c of i.fill.stops; track $index) { <svg:stop [attr.offset]="c.at" [attr.stop-color]="c.color" /> }</svg:linearGradient>
+      <svg:path [attr.d]="i.d" [attr.fill]="'url(#' + pre + i.id + ')'" fill-rule="evenodd" />
+    }
+    @case ('picture') {
+      <svg:clipPath [attr.id]="pre + i.id"><svg:path [attr.d]="i.d" clip-rule="evenodd" /></svg:clipPath>
+      <svg:image [attr.clip-path]="'url(#' + pre + i.id + ')'" [attr.href]="i.fill.image" [attr.x]="i.fill.x" [attr.y]="i.fill.y" [attr.width]="i.fill.width" [attr.height]="i.fill.height" preserveAspectRatio="none" />
+    }
+  }
+</ng-template>
+
+@if (!s.file()) {
+  <div class="start">
+    <header><button class="btn subtle icon" aria-label="Back" (click)="back()"><app-icon name="back" /></button><div><h1>Edit logo</h1><p class="muted">Separate a logo or drawing into elements, then recolour, move or delete each one. Everything happens on this {{ device }}.</p></div></header>
+    <button class="empty" [appDrop]="['image', 'drawing']" (dropped)="receive($event)" (click)="browse()" [disabled]="!!busy()">
+      @if (busy()) { <span class="spinner"></span><h2>Looking for the elements…</h2><p class="muted">{{ busy() }}</p> }
+      @else {
+        <span class="fan"><i></i><i></i><i><app-icon name="logo" [size]="26" /></i></span>
+        @if (mobile) { <h2>Choose a logo</h2><p class="muted">from this device</p> } @else { <h2>Drop a logo here</h2><p class="muted">or <span class="t-accent">choose one from your computer</span></p> }
+        <small class="muted">{{ formats }}</small>
+      }
+    </button>
+    @if (problem(); as e) { <p class="banner bad" role="alert"><app-icon name="error" class="t-bad" /><span>{{ e.message }} {{ e.hint }}</span></p> }
+    @else { <p class="banner"><app-icon name="info" /><span>Works best with logos, icons and flat drawings. In photos, too many small elements are found.</span></p> }
+  </div>
+} @else {
+  @let z = s.size()!; @let k = scale(); @let chosen = s.chosen();
+  <div class="toolbar" role="toolbar" aria-label="Logo">
+    <button class="btn subtle icon" title="Close" aria-label="Close" (click)="close()"><app-icon name="back" /></button>
+    <div class="title"><b class="ellipsis" [title]="s.file()!.path">{{ s.file()!.name }}@if (s.dirty()) { <span class="dot" title="Unsaved changes"></span> }</b><small class="muted">{{ plural(s.items().length, 'element') }}</small></div><span class="grow"></span>
+    <span class="zooms"><button class="btn subtle icon" title="Zoom out (Ctrl+−)" aria-label="Zoom out" (click)="zoomTo(zoom() / 1.25)"><app-icon name="zoomOut" /></button><button class="btn subtle pct" title="Show everything (Ctrl+0)" (click)="zoom.set(1)">{{ (k * 100).toFixed(0) }}%</button><button class="btn subtle icon" title="Zoom in (Ctrl++)" aria-label="Zoom in" (click)="zoomTo(zoom() * 1.25)"><app-icon name="zoomIn" /></button><span class="sep"></span></span>
+    <button class="btn subtle icon" [title]="s.undoLabel() ? 'Undo ' + s.undoLabel() + ' (Ctrl+Z)' : 'Undo'" aria-label="Undo" [disabled]="!s.undoLabel()" (click)="s.undo()"><app-icon name="undo" /></button>
+    <button class="btn subtle icon" [title]="s.redoLabel() ? 'Redo ' + s.redoLabel() + ' (Ctrl+Y)' : 'Redo'" aria-label="Redo" [disabled]="!s.redoLabel()" (click)="s.redo()"><app-icon name="redo" /></button>
+    <span class="sep"></span>
+    <button class="btn primary" [disabled]="!s.items().length || !!busy()" (click)="openSave()"><app-icon name="save" />{{ mobile ? 'Save' : 'Save as…' }}</button>
+  </div>
+  <div class="work" [class.waiting]="busy()">
+    <section [appDrop]="['image', 'drawing']" (dropped)="receive($event)">
+      <div class="area" #area (wheel)="wheel($event)" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="up($event)" (dblclick)="double($event)">
+        <svg #sheet class="sheet" role="img" aria-label="Logo" [attr.viewBox]="'0 0 ' + z.width + ' ' + z.height" [style.width.px]="z.width * k" [style.height.px]="z.height * k">
+          @for (i of s.items(); track i.id) { @if (!i.hidden) { <g class="item" [attr.data-id]="i.id" [attr.transform]="at(i)" [attr.opacity]="i.opacity"><ng-container [ngTemplateOutlet]="shape" [ngTemplateOutletContext]="{ $implicit: i, pre: 'big' }" /></g> } }
+          @for (i of s.items(); track i.id) { @if (!i.hidden && hovered() === i.id && !s.selected().has(i.id)) { <path class="glow" [attr.d]="i.d" [attr.transform]="at(i)" /> } }
+          @if (marquee(); as m) { <rect class="marquee" [attr.x]="m.x" [attr.y]="m.y" [attr.width]="m.width" [attr.height]="m.height" /> }
+          @if (frame(); as f) {
+            @let t = turner();
+            @if (chosen.length < 60) { @for (i of chosen; track i.id) { @if (!i.hidden) { <path class="glow on" [attr.d]="i.d" [attr.transform]="at(i)" /> } } }
+            <polygon class="frame" [attr.points]="line(f)" />
+            <line class="frame" [attr.x1]="t.from[0]" [attr.y1]="t.from[1]" [attr.x2]="t.to[0]" [attr.y2]="t.to[1]" />
+            <circle class="handle turn" data-turn [attr.cx]="t.to[0]" [attr.cy]="t.to[1]" [attr.r]="(mobile ? 9 : 6) / k"><title>Rotate</title></circle>
+            @for (c of corners; track c) { @let p = handle(c); <rect class="handle" [attr.data-corner]="c" [attr.x]="p[0] - (mobile ? 8 : 5) / k" [attr.y]="p[1] - (mobile ? 8 : 5) / k" [attr.width]="(mobile ? 16 : 10) / k" [attr.height]="(mobile ? 16 : 10) / k" [attr.rx]="2 / k" /> }
+          }
+        </svg>
+      </div>
+      @if (busy()) { <span class="busy" role="status"><span class="spinner"></span>Looking for the elements…</span> }
+      @else if (photo()) { <p class="note banner warn"><app-icon name="warning" class="t-warn" /><span>This looks like a photo: Docly found a single element. Try more detail, or use a flat drawing.</span></p> }
+      @else if (many()) { <p class="note banner warn"><app-icon name="warning" class="t-warn" /><span>This picture has very many small elements. Less detail may work better.</span></p> }
+    </section>
+    <aside [attr.data-tab]="tab()">
+      <app-segmented class="tabs" label="Panel" [choices]="tabs" [(value)]="tab" />
+      <div class="edit">
+        @if (chosen.length) {
+          <div class="head"><h2 class="ellipsis">{{ heading() }}</h2><button class="btn subtle icon s" title="Clear the selection (Esc)" aria-label="Clear the selection" (click)="s.choose([])"><app-icon name="close" [size]="16" /></button></div>
+          <div class="tools" role="toolbar" aria-label="Selection">
+            <button class="btn icon" title="Delete (Del)" aria-label="Delete" (click)="s.remove()"><app-icon name="delete" /></button>
+            <button class="btn icon" title="Duplicate (Ctrl+D)" aria-label="Duplicate" (click)="s.duplicate()"><app-icon name="copy" /></button>
+            <button class="btn icon" title="Bring forward (Ctrl+])" aria-label="Bring forward" (click)="s.order(true)"><app-icon name="forward" /></button>
+            <button class="btn icon" title="Send backward (Ctrl+[)" aria-label="Send backward" (click)="s.order(false)"><app-icon name="backward" /></button>
+            <button class="btn icon" title="To the front" aria-label="To the front" (click)="s.order(true, true)"><app-icon name="toFront" /></button>
+            <button class="btn icon" title="To the back" aria-label="To the back" (click)="s.order(false, true)"><app-icon name="toBack" /></button>
+          </div>
+          @if (chosen.length > 1 && !s.isGroup()) { <button class="btn wide" title="Ctrl+G" (click)="s.group()"><app-icon name="group" />Group</button> }
+          @if (s.groups().size) { <button class="btn wide" title="Ctrl+Shift+G" (click)="s.ungroup()"><app-icon name="group" />Ungroup</button> }
+        } @else if (!s.own()) {
+          <div class="field"><label class="label" for="detail">Detail</label><input id="detail" type="range" min="1" max="5" step="1" [value]="level()" [style.--fill.%]="(level() - 1) * 25" [disabled]="!!busy()" (change)="setDetail(+$any($event.target).value)" /><div class="ends muted small"><span>Fewer elements</span><span>More elements</span></div></div>
+        }
+        @if (s.colors().length) {
+          <div class="field"><span class="label">{{ chosen.length ? (s.colors().length > 1 ? 'Colours' : 'Colour') : 'Colours in this logo' }}</span>
+            <div class="palette">@for (c of shownColors(); track $index) {
+              <div class="color"><input type="color" [attr.aria-label]="'Change ' + c" [value]="c" (input)="s.recolor($index, $any($event.target).value)" (change)="s.recolor($index, $any($event.target).value, true)" />
+                <input #h class="input hex" maxlength="7" spellcheck="false" [attr.aria-label]="'Code of ' + c" [value]="c" (focus)="h.select()" (keydown.enter)="h.blur()" (change)="typed($index, h)" />
+                @if (!chosen.length) { <button class="btn subtle icon s" title="Select everything in this colour" [attr.aria-label]="'Select ' + c" (click)="s.withColor(c)"><app-icon name="cursor" [size]="16" /></button> }</div>
+            }</div>
+            @if (s.colors().length > 12) { <button class="link small more" (click)="allColors.set(!allColors())">{{ allColors() ? 'Show fewer' : 'Show all ' + s.colors().length }}</button> }
+            @if (!chosen.length) { <small class="muted">A new colour here replaces the old one everywhere.</small> }
+          </div>
+        }
+        @if (chosen.length) {
+          @if (special()) { <button class="btn wide" (click)="plain()"><app-icon name="bucket" />Use one plain colour</button> }
+          <div class="field"><label class="label line" for="opacity"><span>Opacity</span><output class="muted">{{ opacity() }}%</output></label><input id="opacity" type="range" min="0" max="100" [value]="opacity()" [style.--fill.%]="opacity()" (input)="s.opacity(+$any($event.target).value / 100)" /></div>
+          @if (s.canCut()) { <button class="btn wide" title="Makes a hole in the element below, in the shape of this one" (click)="s.cut()"><app-icon name="hole" />Cut out of the element below</button> }
+          @if (one(); as o) { @if (hasHoles(o)) { <button class="btn wide" title="Makes an element of each hole, so that it can have a colour" (click)="s.fill()"><app-icon name="bucket" />Fill the holes</button> } }
+        } @else { <p class="muted small tip">{{ mobile ? 'Tap an element to change it.' : 'Click an element to change it. Hold Ctrl to choose several, or draw a frame around them.' }}</p> }
+      </div>
+      <div class="layers">
+        <div class="head"><h2>Layers</h2></div>
+        <div class="rows" role="listbox" aria-label="Layers" aria-multiselectable="true">
+          @for (r of s.rows(); track r.kind === 'group' ? 'g' + r.group : r.item.id) {
+            @if (r.kind === 'group') {
+              <div class="row group"><button class="btn subtle icon s fold" [attr.aria-label]="(s.closed().has(r.group) ? 'Show' : 'Hide') + ' the elements of this group'" [attr.aria-expanded]="!s.closed().has(r.group)" (click)="s.fold(r.group)"><app-icon [name]="s.closed().has(r.group) ? 'right' : 'chevronDown'" [size]="14" /></button>
+                <button class="pick" role="option" aria-selected="false" (click)="pickGroup($event, r.items)"><app-icon name="group" /><span class="ellipsis">Group</span><small class="muted">{{ r.items.length }}</small></button>
+                <button class="btn subtle icon s eye" [class.off]="!visible(r.items)" [attr.aria-label]="visible(r.items) ? 'Hide the group' : 'Show the group'" (click)="toggle(r.items)"><app-icon [name]="visible(r.items) ? 'eye' : 'eyeOff'" [size]="16" /></button></div>
+            } @else {
+              @let i = r.item;
+              <div class="row" [class.on]="s.selected().has(i.id)" [class.inner]="r.inGroup" [class.hidden]="i.hidden" [attr.data-row]="i.id" (pointerenter)="hovered.set(i.id)" (pointerleave)="hovered.set(undefined)">
+                @if (renaming() === i.id) { <input #n class="input rename" maxlength="80" aria-label="Name" [value]="i.name" (keydown.enter)="rename(i.id, n.value)" (keydown.escape)="renaming.set(undefined)" (blur)="rename(i.id, n.value)" /> }
+                @else { <button class="pick" role="option" [attr.aria-selected]="s.selected().has(i.id)" [title]="mobile ? '' : 'Double-click to rename'" (click)="row($event, i.id)" (dblclick)="startRename(i.id)"><svg class="mini" [class.dark]="pale(i)" [attr.viewBox]="view(i)" aria-hidden="true"><g [attr.transform]="matrix(i.at)"><ng-container [ngTemplateOutlet]="shape" [ngTemplateOutletContext]="{ $implicit: i, pre: 'small' }" /></g></svg><span class="ellipsis">{{ i.name }}</span></button> }
+                <button class="btn subtle icon s eye" [class.off]="i.hidden" [title]="i.hidden ? 'Show' : 'Hide'" [attr.aria-label]="(i.hidden ? 'Show ' : 'Hide ') + i.name" (click)="toggle([i])"><app-icon [name]="i.hidden ? 'eyeOff' : 'eye'" [size]="16" /></button></div>
+            }
+          } @empty { <p class="muted small tip">Nothing is left. Undo brings elements back.</p> }
+        </div>
+      </div>
+    </aside>
+  </div>
+}
+
+<app-dialog #losing heading="Lose your changes?" (closed)="kept()"><div class="body"><p class="muted">Your changes to this logo are not saved. The original file stays as it is.</p><div class="buttons"><button class="btn" (click)="losing.close()">Keep editing</button><button class="btn primary" (click)="agreed()">Continue without them</button></div></div></app-dialog>
+<app-dialog #saveAs heading="Save logo">
+  @let c = choice(); @let r = resultSize();
+  <div class="body">
+    <div class="field"><app-segmented label="File type" [choices]="types" [value]="c.format" (valueChange)="set({ format: $event })" />
+      <small class="muted">@switch (c.format) { @case ('png') { A picture. Empty parts are transparent. } @case ('svg') { Sharp at every size, and keeps the elements: open this file in Docly again to continue. } @case ('pdf') { Sharp at every size, for printing. } }</small></div>
+    @if (s.background() && !c.selected) { <app-switch label="Keep the background" hint="Without it, the logo is transparent around its elements" [value]="c.background" (valueChange)="set({ background: $event })" /> }
+    @if (s.chosen().length) { <app-switch label="Only the selected elements" [hint]="heading()" [value]="c.selected" (valueChange)="set({ selected: $event })" /> }
+    <app-switch label="Cut away empty space" hint="Makes the picture as large as what is in it" [value]="c.crop" (valueChange)="set({ crop: $event })" />
+    @if (c.format === 'png' && r) { <div class="field"><label class="label" for="width">Width</label><div class="sizes"><input id="width" class="input" type="number" min="1" max="10000" [value]="c.width" (input)="set({ width: +$any($event.target).value })" /><span class="muted">× {{ height() }} pixels</span><span class="grow"></span>@for (m of [1, 2, 4]; track m) { <button class="btn" [disabled]="r.width * m > 10000" (click)="set({ width: r.width * m })">{{ m }}×</button> }</div></div> }
+    @if (!r) { <p class="banner warn"><app-icon name="warning" class="t-warn" />Nothing would be in this file. Show or select at least one element.</p> }
+    <div class="buttons"><button class="btn" (click)="saveAs.close()">Cancel</button><button class="btn primary" [disabled]="saving() || !r || !(c.width >= 1)" (click)="save()">@if (saving()) { <span class="spinner"></span> } @else { <app-icon name="save" /> }Save…</button></div>
+  </div>
+</app-dialog>

@@ -48,6 +48,19 @@ On a computer, saved signatures are encrypted with a key that belongs to the use
 
 The saved list is encrypted like signatures. Without a keyring it is stored as it is, readable only by the user. On Android it is in the private storage of the app.
 
+## Edit logo
+
+`electron/engine/tools/split-logo.ts` finds the elements of a picture in these steps:
+
+1. Pixels that look like all of their neighbours are joined into areas. Colours are compared in OKLab, where equal distances look equally different. A gradient is one area.
+2. Pixels in between belong to the area whose colour they show most. Thin lines, which have no pixels like their neighbours, are found as pixels that are no mix of the areas beside them.
+3. Small and similar areas are joined. Thin strips in a colour between those of their two neighbours are blurred edges, and are dissolved. JPG files are full of them.
+4. Each area gets one colour, a gradient, or its own pixels. Areas that look the same get exactly the same colour.
+5. An element continues under those that lie on it, so that these can be moved or deleted. The inside of a letter stays a hole.
+6. `trace.ts` follows the edges between the pixels and draws them with few curves and sharp corners.
+
+`shared/logo.ts` holds the geometry of the elements and their SVG. The interface changes the elements; the `edit-logo` operation writes them as PNG, SVG or PDF. An SVG from Docly has one line of a fixed form per element. It is only read back as elements when writing it again gives exactly the same file. Any other SVG is drawn as a picture first, without scripts and without loading anything it refers to, and is then separated.
+
 ## Removing backgrounds
 
 1. `electron/main/model.ts` downloads the model when the user asks. It uses a session of its own that can only reach GitHub, sends no cookies or details about the computer, and accepts the file only if its size and SHA-256 are as expected.

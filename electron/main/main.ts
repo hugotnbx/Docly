@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell, type 
 import { mkdirSync, readdirSync } from 'node:fs';
 import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, extensionOf, isPngData, type Annotation, type FileInfo, type FileKind, type JobRequest, type PageText, type QrCode, type Reply, type PdfInfo, type Settings, type Signature, type SignatureArt, type SignatureSource } from '../../shared/contracts';
+import { DRAWING_EXTENSIONS, IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, extensionOf, isPngData, type Annotation, type FileInfo, type FileKind, type JobRequest, type Logo, type LogoDetail, type PageText, type QrCode, type Reply, type PdfInfo, type Settings, type Signature, type SignatureArt, type SignatureSource } from '../../shared/contracts';
 import { allow, allowTarget, describeFiles, isAllowed, isTargetAllowed } from './access';
 import { EngineError } from './engine-error';
 import { EngineHost } from './engine-host';
@@ -104,7 +104,7 @@ async function folderSize(dir: string): Promise<number> {
 }
 
 const FILTERS: Record<Exclude<FileKind, 'unsupported'>, { name: string; extensions: string[] }> = {
-  pdf: { name: 'PDF documents', extensions: ['pdf'] }, image: { name: 'Images', extensions: IMAGE_EXTENSIONS }, office: { name: 'Documents', extensions: OFFICE_EXTENSIONS },
+  pdf: { name: 'PDF documents', extensions: ['pdf'] }, image: { name: 'Images', extensions: IMAGE_EXTENSIONS }, drawing: { name: 'SVG drawings', extensions: DRAWING_EXTENSIONS }, office: { name: 'Documents', extensions: OFFICE_EXTENSIONS },
 };
 
 function registerIpc(): void {
@@ -154,6 +154,7 @@ function registerIpc(): void {
   handle('set-qr-codes', (list: QrCode[]) => setQrCodes(list));
   handle('make-logo', (file: string): Promise<Reply<string>> | Reply<string> => (isAllowed(file) ? reply(viewer.logo(file)) : refused));
   handle('cut-out', (file: string): Promise<Reply<Uint8Array>> | Reply<Uint8Array> => (isAllowed(file) ? reply(photos.cutOut(file)) : refused));
+  handle('split-logo', (file: string, detail: LogoDetail): Promise<Reply<Logo>> | Reply<Logo> => (!isAllowed(file) ? refused : reply(photos.split(file, [1, 2, 3, 4, 5].includes(detail) ? detail : 3))));
   handle('model-info', () => modelInfo());
   handle('download-model', () => downloadModel());
   handle('cancel-model', () => cancelModel());

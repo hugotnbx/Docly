@@ -7,9 +7,9 @@ import { Handoff, SettingsStore, Toasts } from '../../state/stores';
 import { TOOLS, hasOwnPage, toolById, toolLink, type Tool } from '../../state/tools';
 import { DropTarget, Icon, sortFiles, whySkipped } from '../../ui/controls';
 
-const QUICK = mobile ? ['images-to-pdf', 'sign', 'annotate', 'editor', 'merge', 'compress', 'qr-code'] : ['images-to-pdf', 'office-to-pdf', 'annotate', 'sign', 'editor', 'merge', 'compress', 'remove-background', 'qr-code'];
+const QUICK = mobile ? ['images-to-pdf', 'sign', 'annotate', 'editor', 'merge', 'compress', 'edit-logo', 'qr-code'] : ['images-to-pdf', 'office-to-pdf', 'annotate', 'sign', 'editor', 'merge', 'compress', 'remove-background', 'edit-logo', 'qr-code'];
 const SUGGEST: Record<FileKind, string[]> = {
-  pdf: ['annotate', 'sign', 'editor', 'merge', 'compress', 'split', 'pdf-to-docx', 'pdf-to-images', 'watermark', 'protect'], image: ['images-to-pdf', 'remove-background'], office: ['office-to-pdf'], unsupported: [],
+  pdf: ['annotate', 'sign', 'editor', 'merge', 'compress', 'split', 'pdf-to-docx', 'pdf-to-images', 'watermark', 'protect'], image: ['images-to-pdf', 'remove-background', 'edit-logo'], drawing: ['edit-logo'], office: ['office-to-pdf'], unsupported: [],
 };
 
 @Component({ selector: 'app-home', imports: [RouterLink, Icon, DropTarget], templateUrl: './home.html', styleUrls: ['../page.scss', './home.scss'] })
@@ -28,7 +28,7 @@ export class Home {
   readonly summary = computed(() => { const f = this.files(); return f.length === 1 ? f[0].name : plural(f.length, 'file'); });
   readonly suggestions = computed(() => {
     const kinds = [...new Set(this.files().map((f) => f.kind))];
-    return kinds.flatMap((k) => SUGGEST[k]).flatMap((id) => toolById(id) ?? []).filter((t) => !(t.id === 'merge' && this.files().filter((f) => f.kind === 'pdf').length < 2) && !(hasOwnPage(t) && this.files().filter((f) => f.kind === 'pdf').length > 1));
+    return [...new Set(kinds.flatMap((k) => SUGGEST[k]))].flatMap((id) => toolById(id) ?? []).filter((t) => !(t.id === 'merge' && this.files().filter((f) => f.kind === 'pdf').length < 2) && !(hasOwnPage(t) && this.files().filter((f) => f.kind === 'pdf').length > 1));
   });
   readonly recents = computed(() => (this.settings.value().showRecents ? this.settings.recents().slice(0, 6) : []));
 
@@ -37,7 +37,7 @@ export class Home {
     effect(() => { const { good, rejected } = sortFiles(this.handoff.files(), []); if (rejected.length) { this.handoff.files.set(good); this.toasts.show('bad', whySkipped(rejected)); } });
   }
   receive(files: FileInfo[]): void { this.handoff.files.set(files); }
-  async browse(): Promise<void> { const f = await api.pickFiles(['pdf', 'image', 'office'], true); if (f.length) this.receive(f); }
+  async browse(): Promise<void> { const f = await api.pickFiles(['pdf', 'image', 'office', 'drawing'], true); if (f.length) this.receive(f); }
   use(tool: Tool): void {
     this.handoff.files.set(this.files().filter((f) => tool.accepts.includes(f.kind)));
     void this.router.navigateByUrl(toolLink(tool));

@@ -15,7 +15,7 @@ const api = {
   registerDropped: (files: File[]) => ipcRenderer.invoke('register-dropped', files.map((f) => webUtils.getPathForFile(f))),
   openPdf: call('open-pdf'), pageText: call('page-text'), makeSignature: call('make-signature'), getSignatures: call('get-signatures'), keepsSignatures: call('keeps-signatures'), setSignatures: call('set-signatures'),
   getQrCodes: call('get-qr-codes'), setQrCodes: call('set-qr-codes'), makeLogo: call('make-logo'),
-  cutOut: call('cut-out'), modelInfo: call('model-info'), downloadModel: call('download-model'), cancelModel: call('cancel-model'), removeModel: call('remove-model'), onModel: listen<ModelInfo>('model'),
+  cutOut: call('cut-out'), splitLogo: call('split-logo'), modelInfo: call('model-info'), downloadModel: call('download-model'), cancelModel: call('cancel-model'), removeModel: call('remove-model'), onModel: listen<ModelInfo>('model'),
   submit: call('submit'), cancel: call('cancel'), retry: call('retry'),
   onJob: listen<Job>('job'), onOpenFiles: listen<FileInfo[]>('open-files'),
   getSettings: call('get-settings'), setSettings: call('set-settings'), onTheme: listen<boolean>('theme'), isDark: call('is-dark'), setUnsaved: call('set-unsaved'),
