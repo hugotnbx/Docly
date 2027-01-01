@@ -1,6 +1,6 @@
 <p align="center"><img src="public/logo-320.png" width="120" alt="Docly logo"></p>
 <h1 align="center">Docly</h1>
-<p align="center">Convert files to and from PDF, and edit, annotate and sign PDFs, on your own computer or phone.<br>No account, no upload, no internet connection needed.</p>
+<p align="center">Convert files to and from PDF, edit, annotate and sign PDFs, make QR codes and cut out photos, on your own computer or phone.<br>No account, no upload. Everything works offline.</p>
 
 <p align="center"><img src=".github/images/home.png" width="820" alt="The Docly home page"></p>
 
@@ -8,10 +8,10 @@
 
 | System | File | For |
 |---|---|---|
-| **Windows** | [**Docly-windows-x64-Setup-1.2.1.exe**](../../releases/download/v1.2.1/Docly-windows-x64-Setup-1.2.1.exe) | Windows 11, 64-bit |
-| **Linux** | [**Docly-linux-x64-1.2.1.deb**](../../releases/download/v1.2.1/Docly-linux-x64-1.2.1.deb) | Ubuntu, Debian, Linux Mint and similar, 64-bit |
-| **Linux** | [**Docly-linux-x64-1.2.1.AppImage**](../../releases/download/v1.2.1/Docly-linux-x64-1.2.1.AppImage) | Other distributions, 64-bit |
-| **Android** | [**Docly-android-1.2.1.apk**](../../releases/download/v1.2.1/Docly-android-1.2.1.apk) | Phones and tablets with Android 10 or later |
+| **Windows** | [**Docly-windows-x64-Setup-1.3.0.exe**](../../releases/download/v1.3.0/Docly-windows-x64-Setup-1.3.0.exe) | Windows 11, 64-bit |
+| **Linux** | [**Docly-linux-x64-1.3.0.deb**](../../releases/download/v1.3.0/Docly-linux-x64-1.3.0.deb) | Ubuntu, Debian, Linux Mint and similar, 64-bit |
+| **Linux** | [**Docly-linux-x64-1.3.0.AppImage**](../../releases/download/v1.3.0/Docly-linux-x64-1.3.0.AppImage) | Other distributions, 64-bit |
+| **Android** | [**Docly-android-1.3.0.apk**](../../releases/download/v1.3.0/Docly-android-1.3.0.apk) | Phones and tablets with Android 10 or later |
 
 These links lead to the latest version. For older versions and release notes, see [**all releases**](../../releases).
 
@@ -19,7 +19,7 @@ These links lead to the latest version. For older versions and release notes, se
 
 ### Windows
 
-1. Download `Docly-windows-x64-Setup-1.2.1.exe` and open it.
+1. Download `Docly-windows-x64-Setup-1.3.0.exe` and open it.
 2. Windows may show "Windows protected your PC", because the installer is not signed. Choose **More info**, then **Run anyway**.
 3. Follow the steps. Docly is installed for your user account only and needs no administrator rights.
 
@@ -30,7 +30,7 @@ To remove it, open **Settings › Apps › Installed apps**, find Docly and choo
 In the folder that contains the download, run:
 
 ```bash
-sudo apt install ./Docly-linux-x64-1.2.1.deb
+sudo apt install ./Docly-linux-x64-1.3.0.deb
 ```
 
 Docly then appears in your applications menu. To remove it, run `sudo apt remove docly`.
@@ -38,8 +38,8 @@ Docly then appears in your applications menu. To remove it, run `sudo apt remove
 ### Other Linux distributions
 
 ```bash
-chmod +x Docly-linux-x64-1.2.1.AppImage
-./Docly-linux-x64-1.2.1.AppImage
+chmod +x Docly-linux-x64-1.3.0.AppImage
+./Docly-linux-x64-1.3.0.AppImage
 ```
 
 To remove it, delete the file.
@@ -49,7 +49,7 @@ To remove it, delete the file.
 
 ### Android
 
-1. On the phone, download `Docly-android-1.2.1.apk` and open it.
+1. On the phone, download `Docly-android-1.3.0.apk` and open it.
 2. Android asks whether your browser may install apps, because Docly does not come from an app store. Allow it for this once.
 3. Choose **Install**. Play Protect may add a warning about an unknown developer.
 
@@ -72,17 +72,22 @@ Each release includes `SHA256SUMS.txt`, so you can check that a download is inta
 | Annotate | Read a PDF, copy its text, and add text in 15 fonts, images, pen and highlighter strokes, arrows and shapes anywhere on its pages |
 | Sign | Draw your signature, type your name, or use a photo of a signature on paper, and place it on any page |
 | Optimize | Compress, with the size before and after |
+| Photos | Remove the background of one or many photos, correct the result with a brush, and choose a transparent, coloured or picture background (Windows and Linux) |
+| QR codes | Codes for links, text, Wi-Fi, contacts, e-mail and phone numbers, with your colours and logo, as PNG, SVG or PDF. Kept in a list to change or reuse |
 | More tools | Watermark, page numbers, header and footer, document info, protect, unlock |
 
 You can drop files anywhere, process many at once, follow each file, cancel, and retry the ones that failed. The theme follows the system, or can be set to light or dark.
 
 **Your originals are safe.** Docly writes new files next to them and never replaces an existing file, unless you pick that file in the Save dialog of the page editor or Annotate and confirm.
 
+**Removing backgrounds needs one download.** The AI model (179 MB, from GitHub) is not in the installer. Docly downloads it when you press **Download** in that tool, and checks that it is the right file. After that, the tool works offline. Your photos never leave your computer, and you can remove the model in Settings.
+
 ### On Android
 
 The Android version has the same tools and the same engine, with these differences:
 
 - Word, Excel, PowerPoint, OpenDocument and text files cannot be converted to PDF. That needs LibreOffice, which has no version for this.
+- Backgrounds of photos cannot be removed. The AI needs more memory than an app on a phone gets.
 - New files are always saved in `Download/Docly`. From there you can share them.
 - PDFs and images can be opened or shared from other apps with Docly.
 - Docly has no permission to use the internet, or to look at your other files.
@@ -94,6 +99,7 @@ The Android version has the same tools and the same engine, with these differenc
 | Images → PDF | JPG, PNG, WEBP, BMP, TIFF (all pages), GIF (first or all frames), HEIC/HEIF | Full |
 | Documents → PDF | DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF, TXT, CSV, and the older DOC, XLS, PPT | Good. The built-in LibreOffice does the conversion, so line breaks and fonts can differ from Microsoft Office |
 | PDF → images | JPG, PNG, WEBP, TIFF | Full |
+| Photo → photo without background | From all image formats above, to PNG, WEBP or JPG | Good with a clear subject. Hair, glass and busy scenes may need the brush |
 | PDF → text | TXT | Full, for PDFs that contain text |
 | PDF → Word | DOCX | Partial. Text, headings, lists, tables with borders, pictures and column positions are rebuilt; complex layouts will differ |
 
@@ -107,6 +113,8 @@ The Android version has the same tools and the same engine, with these differenc
 - Added text, watermarks, page numbers and headers cannot show Chinese, Japanese, Korean or emoji characters.
 - Merging keeps the bookmarks of the first file only.
 - Any edit invalidates a digital signature. Docly says so when it happens.
+- A QR code holds its content itself. Changing or deleting it in Docly does not affect copies you already printed or shared. An image cannot be put in a code; link to it instead.
+- Removing backgrounds uses about 850 MB of memory while it works. Photos can have up to 100 megapixels.
 - HEIC uses the HEVC codec, which is covered by patents in some countries.
 
 ## Development

@@ -1,5 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
-import type { AppInfo, Settings } from '../../../../shared/contracts';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import type { AppInfo, ModelInfo, Settings } from '../../../../shared/contracts';
 import { api, device, mobile } from '../../state/api';
 import { bytes } from '../../state/format';
 import { SettingsStore, Toasts } from '../../state/stores';
@@ -15,12 +15,14 @@ export class SettingsPage {
   private readonly toasts = inject(Toasts);
   readonly s = this.store.value;
   readonly info = signal<AppInfo | undefined>(undefined);
+  readonly model = signal<ModelInfo | undefined>(undefined);
   readonly mobile = mobile; readonly device = device;
   readonly bytes = bytes; readonly api = api;
-  constructor() { void this.load(); }
+  constructor() { void this.load(); inject(DestroyRef).onDestroy(api.onModel((m) => this.model.set(m))); void api.modelInfo().then((m) => this.model.set(m)); }
   private async load(): Promise<void> { this.info.set(await api.appInfo()); }
   set(patch: Partial<Settings>): void { void this.store.patch(patch); }
   async folder(): Promise<void> { const f = await api.pickFolder(); if (f) this.set({ outputMode: 'folder', outputFolder: f }); }
   mode(m: Settings['outputMode']): void { if (m === 'folder' && !this.s().outputFolder) void this.folder(); else this.set({ outputMode: m }); }
+  async removeModel(): Promise<void> { const m = await api.removeModel(); this.model.set(m); if (m.status === 'missing') this.toasts.show('ok', `${bytes(m.size)} freed`); }
   async clear(): Promise<void> { const n = await api.clearTemp(); this.toasts.show('ok', n ? `${bytes(n)} freed` : 'No temporary files to remove'); await this.load(); }
 }

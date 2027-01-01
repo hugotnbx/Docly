@@ -13,6 +13,9 @@ runs:
       run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     - run: npm ci
       shell: bash
+      env:
+        # On Linux this package would otherwise download several hundred MB for graphics cards, which Docly does not use.
+        ONNXRUNTIME_NODE_INSTALL: skip
     - id: vendor
       uses: actions/cache@v6
       with:

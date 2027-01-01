@@ -1,10 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { listPackage } from '@electron/asar';
 import sharp from 'sharp';
 import { fixture, root } from '../e2e/app';
 import { makePdf, pages } from '../e2e/util';
+import { scan } from '../scan';
 import { exe, start, windows } from './release';
 
 const ps = (command: string) => spawnSync('powershell', ['-NoProfile', '-Command', command], { cwd: root, encoding: 'utf8' }).stdout.trim();
@@ -58,6 +60,37 @@ test('PDF tools, editor, themes and closing work in the packaged app', async () 
     expect(statSync(out('a.pdf')).size).toBeGreaterThan(0); expect(readdirSync(path.join(d.dir, 'profile/temp')).filter((f) => f !== 'office-profile')).toEqual([]);
     expect(d.log()).not.toMatch(/error/i);
   } finally { await d.close(); }
+});
+test('a QR code is made and kept in the packaged app', async () => {
+  const d = await start(); const { page } = d;
+  try {
+    await d.go('/qr-code/new'); await page.getByLabel('Link', { exact: true }).click(); await page.keyboard.type('example.com/menu'); expect(await scan(await page.locator('aside app-qr-picture').screenshot())).toBe('https://example.com/menu');
+    await page.getByRole('button', { name: 'Add to my codes' }).click(); await expect(page.locator('li.card')).toHaveCount(1); await page.reload(); await expect(page.locator('li.card')).toHaveCount(1); expect(d.log()).not.toMatch(/error/i);
+  } finally { await d.close(); }
+});
+// The only test that uses the internet: the real model, from its real address, as a user downloads it.
+test('the background of a photo is removed with the real model', async () => {
+  const d = await start(); const { page } = d, photo = path.join(d.dir, 'ball.png'), result = path.join(d.dir, 'ball - no background.png');
+  try {
+    await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#9ec3d8"/><stop offset="1" stop-color="#e6dfd0"/></linearGradient><radialGradient id="b" cx=".35" cy=".3"><stop stop-color="#ffd9c8"/><stop offset=".4" stop-color="#e2492f"/><stop offset="1" stop-color="#6d1208"/></radialGradient></defs><rect width="1200" height="900" fill="url(#g)"/><ellipse cx="610" cy="700" rx="230" ry="26" fill="#000" opacity=".25"/><circle cx="600" cy="450" r="250" fill="url(#b)"/></svg>')).png().toFile(photo);
+    await d.go('/remove-background'); await page.getByRole('button', { name: 'Download', exact: true }).click(); await expect(page.locator('.empty')).toContainText('Drop photos here', { timeout: 900_000 });
+    await d.drop('.empty', [photo]); await expect(page.locator('canvas')).toBeVisible();
+    // Saved next to the photo: "Save as" would open a dialog of the system.
+    await page.evaluate((p) => window.docly.submit([{ operation: 'remove-background', inputs: [{ path: p }], options: { strokes: [], crop: false, background: 'none', color: '#ffffff', imagePath: '', format: 'png' } }] as never), photo);
+    await expect.poll(() => existsSync(result), { timeout: 300_000 }).toBe(true);
+    const { data, info } = await sharp(result).raw().toBuffer({ resolveWithObject: true }), alpha = (x: number, y: number) => data[(y * info.width + x) * 4 + 3];
+    expect([info.width, info.height, info.channels]).toEqual([1200, 900, 4]); for (const [x, y] of [[600, 450], [450, 350], [750, 550]]) expect(alpha(x, y)).toBeGreaterThan(240); for (const [x, y] of [[40, 40], [1160, 40], [40, 860], [1160, 860], [200, 450]]) expect(alpha(x, y)).toBeLessThan(15);
+    expect(d.log()).not.toMatch(/error/i);
+  } finally { await d.close(); }
+});
+test('the package holds only the app, and the AI runtime of this system', async () => {
+  const resources = path.join(path.dirname(exe), 'resources'), bin = path.join(resources, 'app.asar.unpacked/node_modules/onnxruntime-node/bin'); test.skip(!existsSync(resources), 'An AppImage is a single file.');
+  // No sources, and above all no signing key.
+  const inside = listPackage(path.join(resources, 'app.asar'), { isPack: false }).map((f) => f.replaceAll('\\', '/')), tops = (at: string) => [...new Set(inside.filter((f) => f.startsWith(at) && f !== at).map((f) => f.slice(at.length).split('/')[0]))].filter(Boolean).sort();
+  expect(tops('/')).toEqual(['dist', 'node_modules', 'package.json']); expect(tops('/dist/')).toEqual(['electron', 'ui']); expect(tops('/node_modules/')).not.toContain('global-agent'); expect(inside.filter((f) => /\.(p12|keystore)$|password\.txt$/.test(f))).toEqual([]);
+  expect(readdirSync(resources).filter((f) => !['app.asar', 'app.asar.unpacked', 'vendor', 'fonts', 'THIRD_PARTY_NOTICES.txt', 'docly.ico', 'icons', 'package-type', 'app-update.yml', 'elevate.exe', 'apparmor-profile'].includes(f))).toEqual([]);
+  const files = (readdirSync(bin, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/')).filter((f) => statSync(path.join(bin, f)).isFile());
+  expect(files.some((f) => f.endsWith('onnxruntime_binding.node'))).toBe(true); for (const f of files) { expect(f).toContain(windows ? 'win32/x64/' : 'linux/x64/'); expect(f).not.toMatch(/directml|dxcompiler|dxil|cuda|tensorrt/i); }
 });
 test('files given on the command line ("Open with") arrive in the app', async () => {
   const file = path.join(root, 'tests/.tmp', `open-with ${Date.now()}.pdf`); await makePdf(file, 'O', 2);

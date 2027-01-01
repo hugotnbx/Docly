@@ -9,8 +9,8 @@ const common = { bundle: true, platform: 'node', target: 'node24', format: 'cjs'
 await Promise.all([
   build({ ...common, entryPoints: ['electron/main/main.ts'], outfile: 'dist/electron/main.js', external: ['electron'] }),
   build({ ...common, entryPoints: ['electron/preload/preload.ts'], outfile: 'dist/electron/preload.js', external: ['electron'] }),
-  // sharp is native, fontkit and PDFium locate files relative to themselves, and libheif-js stays separate because of its LGPL licence.
-  build({ ...common, entryPoints: ['electron/engine/main.ts'], outfile: 'dist/electron/engine.js', external: ['electron', 'sharp', 'fontkit', '@embedpdf/pdfium', 'libheif-js', 'libheif-js/*'] }),
+  // sharp and onnxruntime-node are native, fontkit and PDFium locate files relative to themselves, and libheif-js stays separate because of its LGPL licence.
+  build({ ...common, entryPoints: ['electron/engine/main.ts'], outfile: 'dist/electron/engine.js', external: ['electron', 'sharp', 'onnxruntime-node', 'fontkit', '@embedpdf/pdfium', 'libheif-js', 'libheif-js/*'] }),
   copyFile('node_modules/@embedpdf/pdfium/dist/pdfium.wasm', 'dist/electron/pdfium.wasm'),
 ]);
 console.log('electron: built');

@@ -2,15 +2,16 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell, type 
 import { mkdirSync, readdirSync } from 'node:fs';
 import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, isPngData, type Annotation, type FileInfo, type FileKind, type JobRequest, type PageText, type Reply, type PdfInfo, type Settings, type Signature, type SignatureArt, type SignatureSource } from '../../shared/contracts';
+import { IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, extensionOf, isPngData, type Annotation, type FileInfo, type FileKind, type JobRequest, type PageText, type QrCode, type Reply, type PdfInfo, type Settings, type Signature, type SignatureArt, type SignatureSource } from '../../shared/contracts';
 import { allow, allowTarget, describeFiles, isAllowed, isTargetAllowed } from './access';
 import { EngineError } from './engine-error';
 import { EngineHost } from './engine-host';
 import { JobQueue } from './jobs';
 import { log } from './logger';
+import { cancelModel, downloadModel, initModel, modelInfo, removeModel } from './model';
 import { initPaths, paths } from './paths';
 import { handleProtocol, registerScheme } from './protocol';
-import { addRecent, clearRecents, getRecents, getSettings, getSignatures, keepsSignatures, setSettings, setSignatures } from './store';
+import { addRecent, clearRecents, getQrCodes, getRecents, getSettings, getSignatures, keepsSignatures, setQrCodes, setSettings, setSignatures } from './store';
 import { createWindow } from './window';
 
 initPaths();
@@ -24,7 +25,12 @@ let win: BrowserWindow | undefined;
 let unsaved = '';
 const worker = new EngineHost('worker');
 const viewer = new EngineHost('preview');
-const queue = new JobQueue(worker, {
+/** Photos have a process of their own: the AI model needs a lot of memory, and running out of it must not disturb other work. */
+const photos = new EngineHost('photos');
+const queue = new JobQueue({
+  run: (id, request, onProgress) => (request.operation === 'remove-background' ? photos : worker).run(id, request, onProgress),
+  cancel: (id) => { worker.cancel(id); photos.cancel(id); },
+}, {
   changed: (job) => {
     win?.webContents.send('job', job);
     win?.setProgressBar(job.status === 'running' ? Math.max(0.02, job.progress) : queue.busy ? 0.02 : -1);
@@ -55,13 +61,14 @@ else {
   });
   void app.whenReady().then(start);
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => { worker.dispose(); viewer.dispose(); });
+  app.on('will-quit', () => { cancelModel(); worker.dispose(); viewer.dispose(); photos.dispose(); });
 }
 
 async function start(): Promise<void> {
   mkdirSync(paths.temp(), { recursive: true });
   await clearTemp(); // Leftovers from a crash or power loss.
-  // Docly is offline by design: anything that is not its own protocol is refused.
+  await initModel((info) => win?.webContents.send('model', info));
+  // Docly is offline by design: anything that is not its own protocol is refused. Only the AI model is fetched, when asked, through a connection of its own.
   session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(docly|devtools|data|blob):/.test(d.url) }));
   nativeTheme.themeSource = getSettings().theme;
   handleProtocol(viewer);
@@ -121,10 +128,12 @@ function registerIpc(): void {
     allowTarget(r.filePaths[0]);
     return r.filePaths[0];
   });
+  const KINDS: Record<string, string> = { pdf: 'PDF document', png: 'PNG picture', jpg: 'JPG picture', webp: 'WebP picture', svg: 'SVG drawing' };
   handle('pick-save', async (name: string, source?: string) => {
     const s = getSettings();
     const dir = s.outputMode === 'folder' && s.outputFolder ? s.outputFolder : source && isAllowed(source) ? path.dirname(source) : app.getPath('documents');
-    const r = await dialog.showSaveDialog(win!, { title: 'Save PDF', defaultPath: path.join(dir, name), filters: [{ name: 'PDF document', extensions: ['pdf'] }], properties: ['showOverwriteConfirmation'] });
+    const ending = extensionOf(name), extension = ending in KINDS ? ending : 'pdf';
+    const r = await dialog.showSaveDialog(win!, { title: 'Save', defaultPath: path.join(dir, name), filters: [{ name: KINDS[extension], extensions: [extension] }], properties: ['showOverwriteConfirmation'] });
     if (r.canceled || !r.filePath) return null;
     allowTarget(r.filePath);
     return r.filePath;
@@ -141,6 +150,14 @@ function registerIpc(): void {
   handle('get-signatures', () => getSignatures());
   handle('keeps-signatures', () => keepsSignatures());
   handle('set-signatures', (list: Signature[]) => setSignatures(list));
+  handle('get-qr-codes', () => getQrCodes());
+  handle('set-qr-codes', (list: QrCode[]) => setQrCodes(list));
+  handle('make-logo', (file: string): Promise<Reply<string>> | Reply<string> => (isAllowed(file) ? reply(viewer.logo(file)) : refused));
+  handle('cut-out', (file: string): Promise<Reply<Uint8Array>> | Reply<Uint8Array> => (isAllowed(file) ? reply(photos.cutOut(file)) : refused));
+  handle('model-info', () => modelInfo());
+  handle('download-model', () => downloadModel());
+  handle('cancel-model', () => cancelModel());
+  handle('remove-model', async () => { photos.dispose(); return removeModel(); });
   handle('page-text', (docId: string, index: number): Promise<PageText> => viewer.text(docId, index).catch(() => ({ allowed: true, lines: [] })));
   handle('submit', (requests: JobRequest[]) => {
     const s = getSettings();

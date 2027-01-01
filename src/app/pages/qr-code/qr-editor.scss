@@ -1,0 +1,11 @@
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; } .grow { flex: 1; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.form { display: grid; gap: 16px; } section { display: grid; gap: 16px; padding: 18px; }
+.kinds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; button { display: grid; justify-items: center; gap: 4px; padding: 10px 2px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--card); font-size: 12px; &:hover { background: var(--hover); } &.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-softer); color: var(--accent-text); font-weight: 600; } } }
+.fields { display: grid; gap: 14px; &.two { grid-template-columns: 1fr 1fr; } } textarea.input { height: auto; min-height: 90px; padding: 8px 10px; resize: vertical; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; label { display: flex; align-items: center; gap: 8px; } } .logo { gap: 8px; border-radius: var(--r); img { width: 40px; height: 40px; object-fit: contain; border: 1px solid var(--line); border-radius: var(--r-s); background: #fff; } &.drop-over { outline: 2px solid var(--accent); outline-offset: 4px; } }
+aside { position: sticky; top: 0; display: grid; gap: 12px; padding: 16px; } .picture { border-radius: var(--r); border: 1px solid var(--line-strong); overflow: hidden; }
+.wait { display: grid; place-content: center; justify-items: center; gap: 10px; aspect-ratio: 1; padding: 20px; text-align: center; border: 1.5px dashed var(--line-strong); border-radius: var(--r); app-icon { color: var(--text-3); } }
+.body { display: grid; gap: 16px; padding: 4px 22px 22px; } .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 1040px) { .columns { grid-template-columns: minmax(0, 1fr) 260px; } .kinds { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 840px), (max-height: 480px) { header { flex-wrap: wrap; h1 { flex: 1 0 calc(100% - 60px); } .grow { display: none; } .btn:not(.icon) { flex: 1; } } .columns { grid-template-columns: minmax(0, 1fr); } aside { position: static; max-width: 420px; } .fields.two { grid-template-columns: 1fr; } section { padding: 14px; } }

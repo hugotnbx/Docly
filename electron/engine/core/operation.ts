@@ -21,6 +21,8 @@ export interface Operation<K extends OperationId = OperationId> {
   id: K;
   /** Appended to the output name, e.g. " - compressed". */
   suffix: string;
+  /** False for tools that make something from nothing. */
+  needsFiles?: false;
   run(ctx: OpContext, inputs: InputFile[], options: OperationOptions[K]): Promise<OpOutput>;
 }
 export function checkCancelled(signal: AbortSignal): void {

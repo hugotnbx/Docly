@@ -60,6 +60,7 @@ export class Engine {
   page(docId: string, index: number, width: number) { return this.send<Uint8Array>({ type: 'page', docId, index, width }); }
   text(docId: string, index: number) { return this.send<PageText>({ type: 'text', docId, index }); }
   signature(source: SignatureSource) { return this.send<SignatureArt>({ type: 'signature', source }); }
+  logo(path: string) { return this.send<string>({ type: 'logo', path }); }
   image(path: string, width: number) { return this.send<Uint8Array>({ type: 'image', path, width }); }
   async warm(): Promise<void> { await this.send({ type: 'warm' }).catch(() => {}); }
 }

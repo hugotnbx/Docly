@@ -2,6 +2,7 @@ import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { makePdf, pages } from '../e2e/util';
+import { scan } from '../scan';
 import { APP, Device, adb, press, put, root, shell, top, until, wait } from './device';
 
 // Every run uses names of its own. Nothing on the device is deleted.
@@ -74,6 +75,13 @@ test('a file shared from the Files app opens in Docly, and one that cannot be re
 test('the back button goes back step by step, and leaving Docly keeps the page', async () => {
   await d.go('/settings'); shell('input keyevent BACK'); await expect(d.page).not.toHaveURL(/settings/);
   await d.go('/'); shell('input keyevent BACK'); await until('another app', () => !!top() && !top().startsWith(APP)); await d.start(); await expect(d.page.locator('.recent').first()).toBeVisible();
+});
+test('a QR code is typed, saved as a picture, and still there after Docly was stopped', async () => {
+  known = d.saved(); await d.go('/qr-code/new'); await d.press('#qr-url'); await until('the keyboard', keyboard); shell(`input text "example.com/${run}"`); shell('input keyevent BACK'); await until('the keyboard to close', () => !keyboard());
+  await expect.poll(async () => scan(await d.page.locator('aside app-qr-picture').screenshot())).toBe(`https://example.com/${run}`);
+  await d.press('button:has-text("Save as")'); await d.press('dialog[open] button:has-text("PNG picture")'); await expect(d.page.locator('.toast').last()).toContainText('Saved'); expect(await scan(d.pull(created()))).toBe(`https://example.com/${run}`);
+  await d.press('button:has-text("Add to my codes")'); const card = () => d.page.locator('li.card').filter({ hasText: run }); await expect(card()).toHaveCount(1);
+  await wait(2000); await d.close(); shell(`am force-stop ${APP}`); await d.start(); await d.go('/qr-code'); await expect(card()).toHaveCount(1); d.picture('qr-list'); await d.go('/qr-code/new'); d.picture('qr-editor');
 });
 test('light and dark, rotation, and a page that crashes', async () => {
   shell('cmd uimode night yes'); await expect(d.page.locator('html')).toHaveAttribute('data-theme', 'dark'); shell('cmd uimode night no'); await expect(d.page.locator('html')).toHaveAttribute('data-theme', 'light');

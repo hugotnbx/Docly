@@ -17,7 +17,7 @@ export class EngineHost {
 
   private process(): UtilityProcess {
     if (this.child) return this.child;
-    const config = JSON.stringify({ vendorDir: paths.vendor(), wasmDir: paths.wasm(), tempDir: paths.temp(), fontsDir: paths.fonts() });
+    const config = JSON.stringify({ vendorDir: paths.vendor(), wasmDir: paths.wasm(), tempDir: paths.temp(), fontsDir: paths.fonts(), modelFile: paths.model() });
     const child = utilityProcess.fork(paths.engine(), [config], { serviceName: `Docly ${this.name}`, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stderr?.on('data', (d) => log('warn', `[${this.name}]`, String(d).trim()));
     child.stdout?.on('data', () => {});
@@ -56,8 +56,17 @@ export class EngineHost {
   page(docId: string, index: number, width: number) { return this.send<Uint8Array>({ type: 'page', docId, index, width }); }
   text(docId: string, index: number) { return this.send<PageText>({ type: 'text', docId, index }); }
   signature(source: SignatureSource) { return this.send<SignatureArt>({ type: 'signature', source }); }
+  logo(path: string) { return this.send<string>({ type: 'logo', path }); }
+  cutOut(path: string) { return this.send<Uint8Array>({ type: 'cutout', path }); }
   image(path: string, width: number) { return this.send<Uint8Array>({ type: 'image', path, width }); }
   /** Starts the process ahead of the first file, which would otherwise wait for it. */
   async warm(): Promise<void> { await this.send({ type: 'warm' }).catch((e) => log('warn', `${this.name} engine did not warm up`, e)); }
-  dispose(): void { const c = this.child; this.child = undefined; c?.kill(); }
+  /** Ends the process, and with it any work in progress. */
+  dispose(): void {
+    const c = this.child, stopped = [...this.pending.values()];
+    this.child = undefined;
+    this.pending.clear();
+    c?.kill();
+    for (const p of stopped) p.reject(new EngineError({ code: 'cancelled', message: 'Cancelled.' }));
+  }
 }

@@ -1,7 +1,7 @@
 import { EngineError } from '../../electron/main/engine-error';
 import { JobQueue } from '../../electron/main/jobs';
-import { IMAGE_EXTENSIONS, kindOf, type DoclyApi, type FileInfo, type FileKind, type Job, type RecentItem, type Reply } from '../../shared/contracts';
-import { sanitizeSettings, sanitizeSignatures } from '../../shared/sanitize';
+import { IMAGE_EXTENSIONS, kindOf, type DoclyApi, type FileInfo, type FileKind, type Job, type ModelInfo, type RecentItem, type Reply } from '../../shared/contracts';
+import { sanitizeQrCodes, sanitizeSettings, sanitizeSignatures } from '../../shared/sanitize';
 import { OUTPUT } from '../protocol';
 import { Engine } from './engine';
 import './native';
@@ -142,6 +142,7 @@ window.doclyBack = () => {
 };
 
 const free = (name: string) => `${OUTPUT}/${native.freeName('', name, false)}`;
+const noModel: ModelInfo = { status: 'missing', size: 0, received: 0 };
 const api: DoclyApi = {
   platform: 'android',
   pickFiles: async (kinds, multiple) => { const list = await choose(kinds, multiple); await previews; return list; },
@@ -154,6 +155,12 @@ const api: DoclyApi = {
   getSignatures: async () => sanitizeSignatures(read('signatures')),
   keepsSignatures: async () => true,
   setSignatures: async (list) => write('signatures', sanitizeSignatures(list)),
+  getQrCodes: async () => sanitizeQrCodes(read('qr-codes')),
+  setQrCodes: async (list) => { try { write('qr-codes', sanitizeQrCodes(list)); return true; } catch (e) { native.log(`qr codes: ${e}`); return false; } },
+  makeLogo: (path) => reply(() => viewer.logo(path)),
+  // Removing backgrounds needs more memory and speed than a phone has. The interface does not offer it here.
+  cutOut: async () => ({ ok: false, error: { code: 'unsupported', message: 'This is only available in Docly for Windows and Linux.' } }),
+  modelInfo: async () => noModel, downloadModel: async () => noModel, removeModel: async () => noModel, cancelModel: async () => {}, onModel: () => () => {},
   submit: async (requests) => {
     for (const r of requests) for (const i of r.inputs) await ensure(i.path).catch(() => {});
     return queue.submit(requests.map((r) => ({ ...r, outputDir: OUTPUT })));

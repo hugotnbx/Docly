@@ -9,7 +9,7 @@
 | `npm run test:mobile` | The Android engine and pages in a browser window the size of a phone | 1–2 min |
 | `npm run test:android` | The Android app on an emulator, driven with real taps | 2–3 min |
 
-Run `npm run build` before the end-to-end tests and `npm run package` before the packaged tests. All tests use generated files and work inside `tests/.tmp`. Set `DOCLY_EXE` to test an installed copy instead of the unpacked build.
+Run `npm run build` before the end-to-end tests and `npm run package` before the packaged tests. All tests use generated files and work inside `tests/.tmp`. Only one uses the internet: the packaged test that downloads the AI model (179 MB) as a user would. Set `DOCLY_EXE` to test an installed copy instead of the unpacked build.
 
 `npm run test:mobile` needs `npm run build:mobile` first. `npm run test:android` needs a running emulator and `node scripts/build-android.mjs --debug`. It refuses to use a real phone, and deletes nothing on the device.
 
@@ -56,6 +56,25 @@ Version 1.2.0 had fields in dialogs that could not be clicked, which the tests m
 
 One fault is not explained: on Windows, one of three Office files once failed to convert in the packaged app, while other tests were running. It did not come back in 12 further runs, alone, under load or from fresh copies. The packaged tests now print the error that Docly logged.
 
+### QR codes and Remove background (added for 1.3.0)
+
+Results on Windows 11, 1 January 2027:
+
+| Suite | Result |
+|---|---|
+| Unit and integration | 182 of 182 passed |
+| End to end | 52 of 52 passed |
+| Packaged app | 8 of 8 passed |
+| Android engine in a browser | 144 of 144 passed |
+| Android pages at the size of a phone | 11 of 11 passed |
+| Android app on an emulator | 10 of 10 passed |
+
+QR codes are read back with a library that Docly does not use (jsQR): from the screen, and from the saved PNG, SVG and PDF, with and without a logo and colours.
+
+Most tests of Remove background use a tiny model that the tests make themselves, and a server on the same computer that plays the part of GitHub. They check that nothing is downloaded before the user asks, that the request holds no cookies or details, that a wrong or interrupted download is refused and removed, and that the saved photo matches the screen after corrections with the brush. One test of the packaged app downloads the real model and cuts out a drawn ball. Four real photos were also cut out and looked at by eye: about one second each, with 0.85 GB of memory at most. Three came out clean; the one of plants in front of other plants did not.
+
+Another test lists what is inside the package. It was added because a wrong line in the build settings made the packager collect the whole project folder, signing key included. That build stopped with an error and was never published.
+
 ### Large files, in the packaged app
 
 Test PC: Windows 11, 8 logical processors, 32 GB of memory. The PDF is 305 MB with 49 full-page photos. Memory is the highest total of all Docly processes and counts shared memory more than once.
@@ -90,6 +109,8 @@ A 1,500-page PDF is also opened, edited and saved in the end-to-end tests.
 - Dragging from the real Explorer or a Linux file manager. Tests send the same events, with real files.
 - The system's file dialogs themselves. Tests supply the answer they would give.
 - Opening converted files in Microsoft Word. LibreOffice opens them correctly.
+- QR codes with the camera of a real phone. Their text follows the usual formats for Wi-Fi, contacts and e-mail, but each phone decides what it does with them.
+- Removing backgrounds on computers with less than 8 GB of memory, and how well it works on many kinds of photos.
 - Documents that link to a network share (`\\server\...`). Web links are tested: opening them contacts no server.
 - An independent security review.
 - Other PCs, Arm processors, screen readers, and high-contrast mode.

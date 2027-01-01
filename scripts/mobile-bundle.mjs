@@ -13,8 +13,8 @@ export const engineOptions = {
     name: 'docly-mobile',
     setup(build) {
       build.onResolve({ filter: /^(node:|sharp$|libheif-js|fontkit$|qpdf-program$)/ }, (a) => (swaps[a.path] ? { path: at(swaps[a.path]) } : undefined));
-      // Some libraries mention these for Node, in code that a browser never reaches.
-      build.onResolve({ filter: /^(fs|path|crypto|ws|module)$/ }, () => ({ path: 'none', namespace: 'none' }));
+      // Some libraries mention these for Node, in code that a browser never reaches. The AI runtime is only used on the desktop.
+      build.onResolve({ filter: /^(fs|path|crypto|ws|module|onnxruntime-node)$/ }, () => ({ path: 'none', namespace: 'none' }));
       build.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'module.exports = {};' }));
       build.onResolve({ filter: /^\.\/process$/ }, (a) => (a.importer.includes('engine') ? { path: at('mobile/engine/process.ts') } : undefined));
     },

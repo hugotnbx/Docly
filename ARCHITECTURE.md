@@ -8,10 +8,11 @@ Interface (Angular, sandboxed)
 Main process: windows, dialogs, settings, job queue, file permissions
    │  messages
    ├─ Engine "worker": conversions and edits ──► qpdf, LibreOffice
-   └─ Engine "preview": thumbnails and the viewer
+   ├─ Engine "preview": thumbnails and the viewer
+   └─ Engine "photos": removes backgrounds ──► ONNX Runtime
 ```
 
-A damaged document can stop an engine process, but not the app: the job fails with a message and the next one starts a new engine. Previews have their own engine, so they stay quick during long jobs.
+A damaged document can stop an engine process, but not the app: the job fails with a message and the next one starts a new engine. Previews have their own engine, so they stay quick during long jobs. So has the AI for photos, because it needs the most memory.
 
 ## Folders
 
@@ -41,6 +42,20 @@ A drawn signature is turned into one filled outline whose width follows the spee
 
 On a computer, saved signatures are encrypted with a key that belongs to the user's account on the system (`safeStorage` of Electron). Where a Linux system has no keyring, signatures are never written to the disk: they last until Docly closes, and the dialog says so. On Android they are in the private storage of the app, which is left out of backups.
 
+## QR codes
+
+`shared/qr.ts` builds the text of a code, checks it, and draws it as one SVG path. The interface and the `qr-code` operation both use it, so the preview and the saved file are the same. A code with a logo uses the highest error correction and leaves out the modules behind the logo. The codes hold their content themselves: there is no server behind them.
+
+The saved list is encrypted like signatures. Without a keyring it is stored as it is, readable only by the user. On Android it is in the private storage of the app.
+
+## Removing backgrounds
+
+1. `electron/main/model.ts` downloads the model when the user asks. It uses a session of its own that can only reach GitHub, sends no cookies or details about the computer, and accepts the file only if its size and SHA-256 are as expected.
+2. `electron/engine/tools/subject.ts` runs the model on a copy of the photo of 1024 × 1024 pixels. The result says how much of each pixel belongs to the subject. It is scaled to the size of the photo, and the old background is taken out of the colours along the edge.
+3. The interface shows the cut-out on a canvas and paints the brush strokes on it. The `remove-background` operation repeats the strokes on the full-size photo.
+
+The model is ISNet (general use). BiRefNet cuts out somewhat better, but needed 6 GB of memory instead of 0.85 GB. It is released from memory after a minute without work.
+
 ## How a job runs
 
 1. The interface submits an operation, its input files and options.
@@ -60,6 +75,8 @@ To add a tool: write an operation in `electron/engine/operations` with `id`, `su
 | PDFium (WebAssembly) | Chrome's renderer; reads large files in blocks | BSD-3 / Apache-2.0 |
 | LibreOffice 26.2, trimmed | Converts Office files without Microsoft Office | MPL-2.0 |
 | sharp, libheif-js | Image decoding, including HEIC | Apache-2.0 / LGPL-3.0 |
+| ONNX Runtime, ISNet model | Finds the subject of a photo without a server or a graphics card | MIT, Apache-2.0 |
+| uqr | Calculates QR codes | MIT |
 | qpdf-wasm, jSquash (MozJPEG), utif2 | Stand in for native programs on Android | Apache-2.0 / MIT |
 | pdf-lib (Cantoo fork), fontkit, docx | Creates PDF overlays and Word files | MIT |
 
@@ -93,6 +110,7 @@ Bridge (mobile/bridge): settings, job queue, chosen files
 - **Engine.** The source in `electron/engine` is shared. When it is bundled for the browser, `scripts/mobile-bundle.mjs` swaps the parts of Node.js and the native libraries for the stand-ins in `mobile/engine`: files in memory, qpdf as WebAssembly, and the picture functions of the browser instead of sharp.
 - **Addresses.** Everything is served by `Site.java` from inside the app. There is no internet permission, and requests to any other address are refused. A service worker answers the addresses of page previews.
 - **Files.** The system's file picker gives access to single files. Results go to `Download/Docly` through the media store, hidden from other apps until they are complete.
+- **No AI.** The bundle leaves out ONNX Runtime, and the interface does not show the tool.
 - **Layout.** Style sheets switch to the phone layout below 840 × 480 pixels, which a desktop window never reaches.
 - **Build.** `scripts/build-android.mjs` calls the tools of the Android SDK directly; there is no Gradle.
 
@@ -104,7 +122,7 @@ Bridge (mobile/bridge): settings, job queue, chosen files
 
 ## Security and privacy
 
-- The interface runs sandboxed, with a strict content policy and no network access. The main process blocks every request that is not Docly's own.
+- The interface runs sandboxed, with a strict content policy and no network access. The main process blocks every request that is not Docly's own. The one exception is the download of the AI model, which the main process does itself.
 - Only files the user picked, dropped or opened with Docly can be read. Only chosen locations, or the originals' folder, can be written.
 - Passwords reach qpdf through a temporary argument file in the job's private folder, not the command line. They are not logged or stored.
 - The log records operations and error details, not document contents. It can include file paths.
@@ -112,4 +130,4 @@ Bridge (mobile/bridge): settings, job queue, chosen files
 
 ## Where data is kept
 
-Settings, recent files, window position, logs and temporary files are in `%APPDATA%\Docly` on Windows and `~/.config/Docly` on Linux. Temporary files are removed after each job and at startup. The recent list holds 10 files at most, and the log is replaced when it reaches 2 MB, keeping one older copy. The Activity page is only in memory. Set `DOCLY_USER_DATA` to use another folder, as the tests do.
+Settings, recent files, window position, logs and temporary files are in `%APPDATA%\Docly` on Windows and `~/.config/Docly` on Linux. Saved signatures (`signatures.json`), QR codes (`qr-codes.json`) and the AI model (`models`) are there too. Temporary files are removed after each job and at startup. The recent list holds 10 files at most, and the log is replaced when it reaches 2 MB, keeping one older copy. The Activity page is only in memory. Set `DOCLY_USER_DATA` to use another folder, as the tests do.

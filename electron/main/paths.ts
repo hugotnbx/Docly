@@ -20,5 +20,6 @@ export const paths = {
   licenses: () => (app.isPackaged ? path.join(process.resourcesPath, 'THIRD_PARTY_NOTICES.txt') : path.join(base(), 'THIRD_PARTY_NOTICES.txt')),
   temp: () => path.join(app.getPath('userData'), 'temp'),
   log: () => path.join(app.getPath('logs'), 'docly.log'),
+  model: () => path.join(app.getPath('userData'), 'models', 'isnet-general-use.onnx'),
   data: (name: string) => path.join(app.getPath('userData'), name),
 };

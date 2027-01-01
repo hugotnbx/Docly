@@ -116,6 +116,35 @@ export type Signature = SignatureArt & { id: string; color: string };
 export const MAX_SIGNATURES = 12;
 export interface AnnotateOptions { items: Annotation[] }
 
+/** What a QR code says. Everything is written in the code itself, so it works without a server and does not expire. */
+export type QrContent =
+  | { kind: 'link'; url: string }
+  | { kind: 'text'; text: string }
+  | { kind: 'wifi'; network: string; password: string; security: 'WPA' | 'WEP' | 'nopass'; hidden: boolean }
+  | { kind: 'contact'; firstName: string; lastName: string; company: string; phone: string; email: string; website: string }
+  | { kind: 'email'; to: string; subject: string; message: string }
+  | { kind: 'phone'; number: string };
+export type QrKind = QrContent['kind'];
+/** `logo` is a PNG as a data URL, shown in the middle. */
+export interface QrDesign { dark: string; light: string; logo?: string }
+export interface QrCode { id: string; name: string; content: QrContent; design: QrDesign; createdAt: number; changedAt: number }
+export type QrFormat = 'png' | 'svg' | 'pdf';
+export interface QrCodeOptions { content: QrContent; design: QrDesign; format: QrFormat }
+
+/** A line painted over a photo. Positions and size are shares of the width and height (size: of the width). */
+export interface BrushStroke { erase: boolean; size: number; points: Point[] }
+export interface RemoveBackgroundOptions {
+  background: 'none' | 'color' | 'image';
+  color: string;
+  imagePath: string;
+  format: 'png' | 'webp' | 'jpg';
+  /** Cut away the empty space around the subject. */
+  crop: boolean;
+  strokes: BrushStroke[];
+}
+/** The AI model that finds the subject of a photo. Downloaded once, when the user asks for it. */
+export interface ModelInfo { status: 'missing' | 'downloading' | 'ready'; size: number; received: number; error?: JobError }
+
 export interface OperationOptions {
   'images-to-pdf': ImagesToPdfOptions;
   'office-to-pdf': OfficeToPdfOptions;
@@ -134,6 +163,8 @@ export interface OperationOptions {
   unlock: UnlockOptions;
   rotate: RotateOptions;
   annotate: AnnotateOptions;
+  'qr-code': QrCodeOptions;
+  'remove-background': RemoveBackgroundOptions;
 }
 export type OperationId = keyof OperationOptions;
 
@@ -255,6 +286,19 @@ export interface DoclyApi {
   /** False where the system cannot protect saved signatures: they then last until Docly closes. */
   keepsSignatures(): Promise<boolean>;
   setSignatures(list: Signature[]): Promise<void>;
+  getQrCodes(): Promise<QrCode[]>;
+  /** False when the list could not be written. It then lasts until Docly closes. */
+  setQrCodes(list: QrCode[]): Promise<boolean>;
+  /** A small copy of a picture, as a PNG data URL, for the middle of a QR code. */
+  makeLogo(path: string): Promise<Reply<string>>;
+  /** The photo without its background, as a WebP picture small enough for the screen. */
+  cutOut(path: string): Promise<Reply<Uint8Array>>;
+  modelInfo(): Promise<ModelInfo>;
+  /** Ends when the model is there, or when the download failed or was cancelled. */
+  downloadModel(): Promise<ModelInfo>;
+  cancelModel(): Promise<void>;
+  removeModel(): Promise<ModelInfo>;
+  onModel(listener: (info: ModelInfo) => void): () => void;
   submit(requests: JobRequest[]): Promise<Job[]>;
   cancel(jobIds: string[]): Promise<void>;
   retry(jobId: string, password?: string): Promise<Job | null>;

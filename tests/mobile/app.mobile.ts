@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { expect, test as base } from '@playwright/test';
 import { pdfium } from '../../electron/engine/tools/pdfium';
 import { makePdf, pages } from '../e2e/util';
+import { scan } from '../scan';
 import { root } from './browser';
 import { phone, type Phone } from './phone';
 
@@ -21,12 +22,26 @@ test('every page fits the screen, and only offers what a phone can do', async ({
   await expect(page.locator('body')).not.toContainText(/Office|Word|computer|Drop/);
   for (const [width, height] of [[360, 640], [412, 860], [860, 412], [800, 1280]]) {
     await p.cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
-    for (const route of ['/', '/category/convert', '/category/organize', '/category/tools', '/tool/merge', '/tool/compress', '/tool/watermark', '/editor', '/annotate', '/sign', '/activity', '/settings']) {
+    for (const route of ['/', '/category/convert', '/category/organize', '/category/tools', '/tool/merge', '/tool/compress', '/tool/watermark', '/editor', '/annotate', '/sign', '/qr-code', '/qr-code/new', '/activity', '/settings']) {
       await p.go(route); const wide = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main, .page')].map((e) => e.scrollWidth - e.clientWidth)); expect(Math.max(...wide), `${route} at ${width}×${height}`).toBeLessThanOrEqual(0);
       await expect(page.locator('main'), route).not.toContainText(/this computer|your computer|Drop (?!to add)/);
     }
   }
   await p.go('/tool/office-to-pdf'); await expect(page.locator('main')).not.toContainText('Word');
+  // Removing backgrounds is only for computers.
+  await p.go('/category/tools'); await expect(page.locator('main')).toContainText('QR codes'); await expect(page.locator('main')).not.toContainText('Remove background'); await p.go('/remove-background'); await expect(page.locator('h1')).toHaveText('Choose files to get started');
+});
+test('QR codes are made, kept, changed and saved on the phone', async ({ p }) => {
+  const { page } = p, tap = async (l: ReturnType<typeof page.locator>) => { await l.scrollIntoViewIfNeeded(); const b = (await l.boundingBox())!; await p.tap([b.x + b.width / 2, b.y + b.height / 2]); }, seen = async (where: string) => scan(await page.locator(where).screenshot());
+  await p.go('/qr-code'); await tap(page.getByText('New QR code')); await tap(page.getByLabel('Link', { exact: true })); await page.keyboard.type('example.com/menu'); expect(await seen('aside app-qr-picture')).toBe('https://example.com/menu');
+  const logo = page.getByRole('button', { name: 'Add a logo in the middle' }); await p.pick(() => logo.click(), [fixture('quad.jpg')]); await expect(page.getByAltText('Logo')).toBeVisible(); expect(await seen('aside app-qr-picture')).toBe('https://example.com/menu');
+  await tap(page.getByText('Add to my codes')); await expect(page.locator('li.card')).toHaveCount(1); await page.reload(); await expect(page.locator('li.card')).toHaveCount(1);
+  for (const [label, name] of [['PNG picture', 'example.com_menu.png'], ['SVG drawing', 'example.com_menu.svg'], ['PDF', 'example.com_menu.pdf']]) { await tap(page.getByRole('button', { name: 'Save as…' })); await tap(page.locator('dialog[open] button').filter({ hasText: label }).first()); await expect(toast(p)).toContainText(name); }
+  expect(p.saved()).toEqual(['example.com_menu.pdf', 'example.com_menu.png', 'example.com_menu.svg']); for (const n of ['png', 'svg']) expect(await scan(path.join(p.downloads, `example.com_menu.${n}`))).toBe('https://example.com/menu');
+  // Going back with unsaved changes asks first; the back button then closes the question.
+  await tap(page.locator('li .open')); await tap(page.getByRole('radio', { name: 'Phone' })); await tap(page.getByLabel('Phone number')); await page.keyboard.type('+32 2 123'); await p.back(); await expect(page.locator('dialog[open]')).toContainText('not saved'); await p.back(); await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await tap(page.getByText('Save changes')); await expect(page.locator('li.card')).toContainText('+32 2 123'); expect(await seen('li.card app-qr-picture')).toBe('tel:+322123');
+  await tap(page.getByRole('button', { name: /^Delete/ })); await tap(page.locator('dialog[open] .primary')); await expect(page.getByText('No QR codes yet')).toBeVisible(); await page.reload(); await expect(page.getByText('No QR codes yet')).toBeVisible();
 });
 test('sideways, a phone keeps its own layout, and signatures can still be drawn and saved', async ({ p }) => {
   const { page } = p; await p.cdp.send('Emulation.setDeviceMetricsOverride', { width: 820, height: 390, deviceScaleFactor: 2, mobile: true });

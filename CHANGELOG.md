@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+- QR codes: make codes for links, text, Wi-Fi, contacts, e-mail and phone numbers, with your own colours and a logo. Save them as PNG, SVG or PDF. Your codes stay in a list on your device, where you can change, duplicate and delete them. They never expire, because the content is in the code itself. For the same reason, a code that is already printed cannot be changed or switched off.
+- Remove background, on Windows and Linux: cut people, animals and objects out of one or many photos. Make the background transparent, give it a colour, or use another picture. A brush removes or brings back what the AI got wrong. The AI runs on your computer: Docly downloads its model once (179 MB, from GitHub) when you ask for it, and never sends your photos anywhere.
+
 ## 1.2.1
 
 ### Fixed

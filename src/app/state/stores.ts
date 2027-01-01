@@ -65,11 +65,13 @@ export class JobsStore {
     return jobs;
   }
   /** Submits one job and waits for its final state. */
-  async run(request: JobRequest): Promise<Job> {
-    const [job] = await this.submit([request]);
-    const now = this.map().get(job.id);
-    if (now && ['done', 'failed', 'cancelled'].includes(now.status)) return now;
-    return new Promise((resolve) => this.waiters.set(job.id, resolve));
+  async run(request: JobRequest): Promise<Job> { return (await this.runAll([request]))[0]; }
+  async runAll(requests: JobRequest[]): Promise<Job[]> {
+    return Promise.all((await this.submit(requests)).map((job) => {
+      const now = this.map().get(job.id);
+      if (now && ['done', 'failed', 'cancelled'].includes(now.status)) return now;
+      return new Promise<Job>((resolve) => this.waiters.set(job.id, resolve));
+    }));
   }
   cancel(ids: string[]): void { void api.cancel(ids); }
   retry(id: string, password?: string): void { void api.retry(id, password); }

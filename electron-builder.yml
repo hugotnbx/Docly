@@ -10,9 +10,17 @@ files:
   - '!node_modules/@embedpdf/pdfium/dist/*.wasm'
   - '!node_modules/@embedpdf/pdfium/dist/*browser*'
   - '!node_modules/libheif-js/libheif/**'
+  # The AI runtime brings files for other systems, for graphics cards and for its own installation. Docly needs none of them.
+  - '!node_modules/onnxruntime-node/{script,lib,node_modules}{,/**/*}'
+  # These stay in this one list: a list under win or linux that only excludes would pack the whole project folder.
+  - '!node_modules/onnxruntime-node/bin/napi-v6/!(${platform}){,/**/*}'
+  - '!node_modules/onnxruntime-node/bin/napi-v6/*/arm64{,/**/*}'
+  - '!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/{DirectML,dxcompiler}.dll'
+  - '!node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*providers*'
+  - '!node_modules/{adm-zip,global-agent,matcher,serialize-error,type-fest,roarr,boolean,es6-error,escape-string-regexp,globalthis,define-properties,define-data-property,es-define-property,es-errors,gopd,has-property-descriptors,object-keys}{,/**/*}'
 asar: true
 # Native code, and LGPL parts that users must be able to replace.
-asarUnpack: ['node_modules/sharp/**', 'node_modules/@img/**', 'node_modules/libheif-js/**']
+asarUnpack: ['node_modules/sharp/**', 'node_modules/@img/**', 'node_modules/libheif-js/**', 'node_modules/onnxruntime-node/bin/**']
 extraResources:
   - { from: vendor/qpdf, to: vendor/qpdf }
   - { from: vendor/libreoffice, to: vendor/libreoffice }

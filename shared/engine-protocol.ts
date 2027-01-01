@@ -8,8 +8,10 @@ export type EngineRequest =
   | { id: string; type: 'page'; docId: string; index: number; width: number }
   | { id: string; type: 'text'; docId: string; index: number }
   | { id: string; type: 'signature'; source: SignatureSource }
+  | { id: string; type: 'logo'; path: string }
+  | { id: string; type: 'cutout'; path: string }
   | { id: string; type: 'image'; path: string; width: number };
 export type EngineReply =
   | { id: string; type: 'progress'; fraction: number; message: string }
-  | { id: string; type: 'ok'; value: JobResult | PdfInfo | PageText | SignatureArt | Uint8Array | true }
+  | { id: string; type: 'ok'; value: JobResult | PdfInfo | PageText | SignatureArt | Uint8Array | string | true }
   | { id: string; type: 'error'; error: JobError; detail: string };

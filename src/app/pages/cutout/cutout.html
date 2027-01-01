@@ -1,0 +1,70 @@
+@let m = s.model();
+@if (!m) { }
+@else if (m.status !== 'ready') {
+  <div class="start">
+    <header><button class="btn subtle icon" aria-label="Back" (click)="back()"><app-icon name="back" /></button><div><h1>Remove background</h1><p class="muted">Cut people, animals and objects out of your photos.</p></div></header>
+    <div class="card setup">
+      <span class="tile"><app-icon name="cutout" [size]="30" /></span>
+      <h2>One download, then everything stays here</h2>
+      <p class="muted">This tool uses an AI model that runs on your own computer. Docly downloads it once ({{ bytes(m.size) }}, from GitHub). After that it works without the internet.</p>
+      <p class="banner ok"><app-icon name="shield" class="t-ok" />Your photos never leave this computer. Nothing about you or your files is sent.</p>
+      @if (m.error; as e) { <p class="banner bad" role="alert"><app-icon name="error" class="t-bad" /><span>{{ e.message }} {{ e.hint }}</span></p> }
+      @if (m.status === 'downloading') {
+        <div class="loading"><div class="line"><span>Downloading…</span><span class="muted small">{{ bytes(m.received) }} of {{ bytes(m.size) }}</span></div><div class="progress" role="progressbar" aria-label="Download" [attr.aria-valuenow]="percent(m)"><i [style.width.%]="percent(m)"></i></div></div>
+        <button class="btn" (click)="cancel()">Cancel</button>
+      } @else { <button class="btn primary large" (click)="download()"><app-icon name="download" />{{ m.error ? 'Try again' : 'Download' }}</button><p class="muted small">You can remove it at any time in Settings.</p> }
+    </div>
+  </div>
+} @else if (!s.photos().length) {
+  <div class="start">
+    <header><button class="btn subtle icon" aria-label="Back" (click)="back()"><app-icon name="back" /></button><div><h1>Remove background</h1><p class="muted">Cut people, animals and objects out of your photos. Everything happens on this computer.</p></div></header>
+    <button class="empty" [appDrop]="['image']" (dropped)="receive($event)" (click)="browse()"><span class="fan"><i></i><i></i><i><app-icon name="cutout" [size]="26" /></i></span><h2>Drop photos here</h2><p class="muted">or <span class="t-accent">choose them from your computer</span></p><small class="muted">{{ formats }}</small></button>
+  </div>
+} @else {
+  @let p = s.current(); @let look = s.look();
+  <div class="toolbar" role="toolbar" aria-label="Photo">
+    <button class="btn subtle icon" title="Close" aria-label="Close" (click)="touched() ? closing.show() : s.clear()"><app-icon name="back" /></button>
+    <div class="title"><b class="ellipsis" [title]="p?.file?.path">{{ p?.file?.name }}</b></div><span class="grow"></span>
+    <button class="btn subtle tool" title="Remove parts (E)" aria-label="Erase" [class.on]="brush() === 'erase'" [attr.aria-pressed]="brush() === 'erase'" [disabled]="!size()" (click)="choose('erase')"><app-icon name="eraser" />Erase</button>
+    <button class="btn subtle tool" title="Bring parts of the photo back (R)" aria-label="Restore" [class.on]="brush() === 'restore'" [attr.aria-pressed]="brush() === 'restore'" [disabled]="!size()" (click)="choose('restore')"><app-icon name="brush" />Restore</button>
+    @if (brush()) { <input class="thick" type="range" min="6" max="150" aria-label="Brush size" title="Brush size ([ and ])" [value]="thickness()" [style.--fill.%]="((thickness() - 6) / 144) * 100" (input)="thickness.set(+$any($event.target).value)" /> }
+    <span class="sep"></span>
+    <button class="btn subtle icon" title="Undo (Ctrl+Z)" aria-label="Undo" [disabled]="!p?.strokes?.length" (click)="s.undo()"><app-icon name="undo" /></button>
+    <button class="btn subtle icon" title="Redo (Ctrl+Y)" aria-label="Redo" [disabled]="!p?.undone?.length" (click)="s.redo()"><app-icon name="redo" /></button>
+    <span class="sep"></span>
+    <button class="btn subtle icon" title="Zoom out (Ctrl+−)" aria-label="Zoom out" [disabled]="zoom() === 1" (click)="zoomTo(zoom() / 1.5)"><app-icon name="zoomOut" /></button>
+    <button class="btn subtle icon" title="Zoom in (Ctrl++)" aria-label="Zoom in" [disabled]="!size()" (click)="zoomTo(zoom() * 1.5)"><app-icon name="zoomIn" /></button>
+    <button class="btn subtle tool" [class.on]="compare()" [attr.aria-pressed]="compare()" [disabled]="!size()" (click)="compare.set(!compare())"><app-icon name="eye" />Original</button>
+  </div>
+  <div class="work">
+    <section [appDrop]="['image']" (dropped)="receive($event)">
+      <div class="area" #area (wheel)="wheel($event)">
+        @if (size(); as z) {
+          <div class="sheet" [class.clear]="!behind() && !compare()" [style.background]="compare() ? '' : behind()" [style.width.px]="z.width * scale()" [style.height.px]="z.height * scale()">
+            <canvas #canvas role="img" aria-label="Photo without its background" [class.painting]="brush()" [hidden]="compare()" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="up($event)" (pointerleave)="pointer.set(undefined)"></canvas>
+            @if (compare()) { <img class="before" [src]="imageUrl(p!.file.path, 1600)" alt="Original photo" /> }
+            @if (brush() && !compare() && pointer(); as at) { <span class="ring" [style.left.px]="at[0]" [style.top.px]="at[1]" [style.width.px]="thickness()" [style.height.px]="thickness()"></span> }
+          </div>
+        } @else if (problem(); as e) { <div class="message" role="alert"><app-icon name="warning" [size]="36" class="t-warn" /><h2>{{ e.message }}</h2><p class="muted">{{ e.hint }}</p><div><button class="btn" (click)="retry()"><app-icon name="retry" />Try again</button><button class="btn subtle" (click)="s.remove(p!.uid)">Remove this photo</button></div></div> }
+        @else if (p) { <div class="waiting"><img [src]="imageUrl(p.file.path, 800)" alt="" /><span class="busy"><span class="spinner"></span>Removing the background…</span></div> }
+      </div>
+      <div class="strip" role="listbox" aria-label="Photos">
+        @for (x of s.photos(); track x.uid) { <div class="thumb" [class.on]="x.uid === s.selected()"><button role="option" [attr.aria-selected]="x.uid === s.selected()" [attr.aria-label]="x.file.name" [title]="x.file.name" (click)="s.selected.set(x.uid)"><img [src]="imageUrl(x.file.path, 120)" alt="" /></button><button class="x" title="Remove from the list" [attr.aria-label]="'Remove ' + x.file.name" (click)="s.remove(x.uid)"><app-icon name="close" [size]="12" /></button></div> }
+        <button class="btn icon add" title="Add photos" aria-label="Add photos" (click)="browse()"><app-icon name="add" /></button>
+      </div>
+    </section>
+    <aside>
+      <div class="field"><span class="label">New background</span><app-segmented label="New background" [choices]="backgrounds" [value]="look.background" (valueChange)="set({ background: $event })" /></div>
+      @if (look.background === 'color') { <div class="colors">@for (c of colors; track c) { <button class="swatch" [attr.aria-label]="'Colour ' + c" [class.on]="c === look.color" [style.background]="c" (click)="set({ color: c })"></button> }<input type="color" aria-label="Other colour" [value]="look.color" (input)="set({ color: $any($event.target).value })" /></div> }
+      @if (look.background === 'image') { <button class="btn" (click)="choosePicture()"><app-icon name="imageAdd" /><span class="ellipsis">{{ look.imagePath ? nameOf(look.imagePath) : 'Choose a picture' }}</span></button> }
+      <app-switch label="Crop to the subject" hint="Cuts away the empty space around it" [value]="look.crop" (valueChange)="set({ crop: $event })" />
+      <div class="field"><span class="label">File type</span><app-segmented label="File type" [choices]="fileTypes()" [value]="s.format()" (valueChange)="set({ format: $event })" />@if (look.background === 'none') { <small class="muted">The background is transparent.</small> }</div>
+      <span class="grow"></span>
+      @if (s.photos().length > 1) { <p class="muted small">These choices are for all {{ s.photos().length }} photos.</p>
+        <button class="btn" [disabled]="!size() || saving() || incomplete()" (click)="saveOne()">Save this photo as…</button>
+        <button class="btn primary large" [disabled]="saving() || incomplete()" (click)="saveAll()">@if (saving()) { <span class="spinner"></span> } @else { <app-icon name="save" /> }Save all {{ s.photos().length }}</button> }
+      @else { <button class="btn primary large" [disabled]="!size() || saving() || incomplete()" (click)="saveOne()">@if (saving()) { <span class="spinner"></span> } @else { <app-icon name="save" /> }Save as…</button> }
+    </aside>
+  </div>
+}
+<app-dialog #closing heading="Close these photos?"><div class="body"><p class="muted">Your brush work on them is not saved. The original photos stay as they are.</p><div class="buttons"><button class="btn" (click)="closing.close()">Keep editing</button><button class="btn primary" (click)="closing.close(); s.clear()">Close</button></div></div></app-dialog>

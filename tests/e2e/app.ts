@@ -11,12 +11,12 @@ export const fixture = (n: string) => path.join(root, 'tests/fixtures', n);
 export interface Harness { app: ElectronApplication; page: Page; dir: string; errors: string[]; pick(files: string[]): Promise<void>; pickFolder(d: string): Promise<void>; saveAs(f: string): Promise<void>; restart(): Promise<void>; close(): Promise<void> }
 
 /** Starts the real app with its own profile inside the project. Native dialogs are answered by the test. */
-export async function launch(args: string[] = []): Promise<Harness> {
+export async function launch(args: string[] = [], variables: Record<string, string> = {}): Promise<Harness> {
   mkdirSync(path.join(root, 'tests/.tmp'), { recursive: true });
   const dir = mkdtempSync(path.join(root, 'tests/.tmp/e2e-'));
   const h = { dir, errors: [] as string[] } as Harness;
   const start = async () => {
-    const env = { ...process.env, DOCLY_USER_DATA: path.join(dir, 'profile') } as Record<string, string>;
+    const env = { ...process.env, ...variables, DOCLY_USER_DATA: path.join(dir, 'profile') } as Record<string, string>;
     delete env['ELECTRON_RUN_AS_NODE'];
     h.app = await _electron.launch({ args: ['-r', './tests/e2e/system-keyring.cjs', root, ...args], cwd: root, env });
     h.page = await h.app.firstWindow();

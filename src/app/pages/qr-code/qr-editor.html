@@ -1,0 +1,41 @@
+<div class="page">
+  <header><a class="btn subtle icon" routerLink="/qr-code" aria-label="Back" title="Back"><app-icon name="back" /></a><h1>{{ original() ? 'Edit QR code' : 'New QR code' }}</h1><span class="grow"></span>
+    <button class="btn" [disabled]="!!problem()" (click)="export.show(current())"><app-icon name="save" />Save as…</button>
+    <button class="btn primary" [disabled]="!!problem() || busy() || (!!original() && !dirty())" (click)="save()">{{ original() ? 'Save changes' : 'Add to my codes' }}</button></header>
+  <div class="columns">
+    <div class="form">
+      <section class="card">
+        <div class="kinds" role="radiogroup" aria-label="What the code contains">@for (k of kinds; track k.id) { <button type="button" role="radio" [attr.aria-checked]="k.id === content().kind" [class.on]="k.id === content().kind" (click)="choose(k.id)"><app-icon [name]="k.icon" />{{ k.label }}</button> }</div>
+        <div class="fields" [class.two]="content().kind === 'contact'">
+          @for (f of fields(); track content().kind + f.key) {
+            <div class="field"><label [attr.for]="'qr-' + f.key">{{ f.label }}</label>
+              @if (f.long) { <textarea #t class="input" rows="5" [id]="'qr-' + f.key" [placeholder]="f.example ?? ''" [value]="value(f.key)" (input)="write(f.key, t.value)"></textarea> }
+              @else { <input #i class="input" autocomplete="off" spellcheck="false" [type]="f.type === 'tel' ? 'tel' : 'text'" [attr.inputmode]="f.type" [id]="'qr-' + f.key" [placeholder]="f.example ?? ''" [value]="value(f.key)" (input)="write(f.key, i.value)" /> }</div>
+          }
+          @if (wifi(); as w) {
+            <div class="field"><label for="qr-security">Security</label><select #s class="select" id="qr-security" (change)="patch({ security: s.value })">@for (x of [['WPA', 'WPA, WPA2 or WPA3'], ['WEP', 'WEP (old)'], ['nopass', 'No password']]; track x[0]) { <option [value]="x[0]" [selected]="x[0] === w.security">{{ x[1] }}</option> }</select></div>
+            @if (w.security !== 'nopass') { <div class="field"><label for="qr-password">Password</label><input #p class="input" id="qr-password" autocomplete="off" spellcheck="false" [value]="w.password" (input)="patch({ password: p.value })" /><small class="muted">Anyone who scans the code can read it.</small></div> }
+            <app-switch label="Hidden network" hint="It does not appear in the list on phones" [value]="w.hidden" (valueChange)="patch({ hidden: $event })" />
+          }
+        </div>
+      </section>
+      <section class="card look">
+        <h3>Look</h3>
+        <div class="row"><label><input type="color" aria-label="Colour of the code" [value]="design().dark" (input)="paint({ dark: $any($event.target).value })" />Code</label><label><input type="color" aria-label="Colour of the background" [value]="design().light" (input)="paint({ light: $any($event.target).value })" />Background</label></div>
+        <div class="row logo" [appDrop]="['image']" (dropped)="setLogo($event)">
+          @if (design().logo; as logo) { <img [src]="logo" alt="Logo" /><button class="btn" [disabled]="busy()" (click)="browse()">Change logo</button><button class="btn subtle" (click)="removeLogo()">Remove</button> }
+          @else { <button class="btn" [disabled]="busy()" (click)="browse()"><app-icon name="imageAdd" />Add a logo in the middle</button> }
+        </div>
+        <div class="field"><label for="qr-name">Name in your list (optional)</label><input #n class="input" id="qr-name" maxlength="120" autocomplete="off" [value]="name()" (input)="name.set(n.value)" /></div>
+      </section>
+    </div>
+    <aside class="card">
+      @if (problem(); as p) { <div class="wait"><app-icon name="qrCode" [size]="44" /><p class="muted">{{ p }}</p></div> } @else { <app-qr-picture class="picture" [content]="content()" [design]="design()" /> }
+      @for (w of warnings(); track w) { <p class="banner warn"><app-icon name="warning" />{{ w }}</p> }
+      @if (original()) { <p class="banner"><app-icon name="info" />Copies that you have already printed or shared keep the old content. Save and share the new picture.</p> }
+      @else { <p class="muted small">The content is inside the picture itself. The code works for ever, and nobody can see when it is scanned.</p> }
+    </aside>
+  </div>
+</div>
+<app-qr-export #export />
+<app-dialog #leaving heading="Leave without saving?" (closed)="reply(false)"><div class="body"><p class="muted">This QR code has changes that are not saved.</p><div class="buttons"><button class="btn" (click)="reply(false)">Keep editing</button><button class="btn primary" (click)="reply(true)">Discard</button></div></div></app-dialog>

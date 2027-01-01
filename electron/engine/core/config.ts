@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-export interface EngineConfig { vendorDir: string; wasmDir: string; tempDir: string; /** Docly's own fonts. */ fontsDir: string }
+export interface EngineConfig { vendorDir: string; wasmDir: string; tempDir: string; /** Docly's own fonts. */ fontsDir: string; /** The AI model for photos. Missing on Android. */ modelFile?: string }
 let current: EngineConfig | undefined;
 
 export function configure(config: EngineConfig): void { current = config; }

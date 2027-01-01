@@ -7,9 +7,9 @@ import { Handoff, SettingsStore, Toasts } from '../../state/stores';
 import { TOOLS, hasOwnPage, toolById, toolLink, type Tool } from '../../state/tools';
 import { DropTarget, Icon, sortFiles, whySkipped } from '../../ui/controls';
 
-const QUICK = mobile ? ['images-to-pdf', 'sign', 'annotate', 'editor', 'merge', 'compress'] : ['images-to-pdf', 'office-to-pdf', 'annotate', 'sign', 'editor', 'merge'];
+const QUICK = mobile ? ['images-to-pdf', 'sign', 'annotate', 'editor', 'merge', 'compress', 'qr-code'] : ['images-to-pdf', 'office-to-pdf', 'annotate', 'sign', 'editor', 'merge', 'compress', 'remove-background', 'qr-code'];
 const SUGGEST: Record<FileKind, string[]> = {
-  pdf: ['annotate', 'sign', 'editor', 'merge', 'compress', 'split', 'pdf-to-docx', 'pdf-to-images', 'watermark', 'protect'], image: ['images-to-pdf'], office: ['office-to-pdf'], unsupported: [],
+  pdf: ['annotate', 'sign', 'editor', 'merge', 'compress', 'split', 'pdf-to-docx', 'pdf-to-images', 'watermark', 'protect'], image: ['images-to-pdf', 'remove-background'], office: ['office-to-pdf'], unsupported: [],
 };
 
 @Component({ selector: 'app-home', imports: [RouterLink, Icon, DropTarget], templateUrl: './home.html', styleUrls: ['../page.scss', './home.scss'] })
@@ -28,7 +28,7 @@ export class Home {
   readonly summary = computed(() => { const f = this.files(); return f.length === 1 ? f[0].name : plural(f.length, 'file'); });
   readonly suggestions = computed(() => {
     const kinds = [...new Set(this.files().map((f) => f.kind))];
-    return kinds.flatMap((k) => SUGGEST[k]).map((id) => toolById(id)!).filter((t) => !(t.id === 'merge' && this.files().filter((f) => f.kind === 'pdf').length < 2) && !(hasOwnPage(t) && this.files().filter((f) => f.kind === 'pdf').length > 1));
+    return kinds.flatMap((k) => SUGGEST[k]).flatMap((id) => toolById(id) ?? []).filter((t) => !(t.id === 'merge' && this.files().filter((f) => f.kind === 'pdf').length < 2) && !(hasOwnPage(t) && this.files().filter((f) => f.kind === 'pdf').length > 1));
   });
   readonly recents = computed(() => (this.settings.value().showRecents ? this.settings.recents().slice(0, 6) : []));
 
