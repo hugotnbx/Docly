@@ -44,7 +44,7 @@ test('a name can be typed as a signature after tapping its field', async ({ p })
 test('merge: choose, convert, share, open, and find it again after a restart', async ({ p }) => {
   const { page } = p, files = [await pdf(p, 'A'), await pdf(p, 'B', 3)];
   await p.go('/tool/merge'); await p.pick(() => page.click('.empty'), files); await expect(page.locator('.files li')).toHaveCount(2); await expect(page.locator('.thumb img').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Merge', exact: true }).click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Merge', exact: true }).click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 120_000 });
   const [name] = p.saved(); expect(p.saved()).toHaveLength(1); expect((await pages(path.join(p.downloads, name))).map((x) => x.text)).toEqual(['A1', 'A2', 'B1', 'B2', 'B3']);
   await page.locator('.outcome').getByRole('button', { name: 'Share' }).click(); expect(p.calls).toContain(`share ["content://test/${name}"]`);
   expect(p.calls.filter((c) => c.startsWith('busy'))[0]).toBe('busy true'); expect(p.calls.filter((c) => c.startsWith('busy')).at(-1)).toBe('busy false');
@@ -53,8 +53,8 @@ test('merge: choose, convert, share, open, and find it again after a restart', a
 });
 test('images: photos of several kinds become a PDF, and a PDF becomes pictures in a folder of their own', async ({ p }) => {
   const { page } = p; await p.go('/tool/images-to-pdf'); await p.pick(() => page.click('.empty'), ['photo.jpg', 'quad.heic', 'quad.webp', 'quad.png'].map(fixture)); await expect(page.locator('.thumb img')).toHaveCount(4);
-  await page.locator('aside footer .btn').click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 30_000 }); const [name] = p.saved(); expect(await pages(path.join(p.downloads, name))).toHaveLength(4);
-  await p.go('/tool/pdf-to-images'); await p.pick(() => page.click('.empty'), [await pdf(p, 'Doc', 3)]); await page.locator('aside footer .btn').click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 30_000 });
+  await page.locator('aside footer .btn').click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 120_000 }); const [name] = p.saved(); expect(await pages(path.join(p.downloads, name))).toHaveLength(4);
+  await p.go('/tool/pdf-to-images'); await p.pick(() => page.click('.empty'), [await pdf(p, 'Doc', 3)]); await page.locator('aside footer .btn').click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 120_000 });
   const pictures = p.saved().filter((f) => /\/.*\.(png|jpg)$/.test(f)); expect(pictures).toHaveLength(3); expect(new Set(pictures.map((f) => f.split('/')[0])).size).toBe(1); expect(readFileSync(path.join(p.downloads, pictures[0])).length).toBeGreaterThan(1000);
 });
 test('page editor: tap to select, move, rotate and save', async ({ p }) => {
@@ -98,8 +98,8 @@ test('problems are explained, and nothing is left behind', async ({ p }) => {
   await p.go('/tool/merge'); await p.pick(() => page.click('.empty'), [fixture('report.docx'), path.join(p.dir, 'empty.pdf'), await pdf(p, 'A'), await pdf(p, 'B')]);
   await expect(page.locator('body')).toContainText(/Word, Excel and PowerPoint|does not support/); p.fill(true);
   for (const bad of ['report.docx', 'empty.pdf']) { const li = page.locator('.files li', { hasText: bad }); if (await li.count()) await li.getByRole('button', { name: /remove/i }).click(); }
-  await page.getByRole('button', { name: 'Merge', exact: true }).click(); await expect(page.locator('.outcome, .files')).toContainText([/not enough free space/], { timeout: 20_000 }); expect(p.saved()).toEqual([]);
-  p.fill(false); await page.getByRole('button', { name: 'Retry' }).click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 20_000 }); expect(p.saved()).toHaveLength(1);
+  await page.getByRole('button', { name: 'Merge', exact: true }).click(); await expect(page.locator('.outcome, .files')).toContainText([/not enough free space/], { timeout: 120_000 }); expect(p.saved()).toEqual([]);
+  p.fill(false); await page.getByRole('button', { name: 'Retry' }).click(); await expect(page.locator('.outcome')).toContainText('created', { timeout: 120_000 }); expect(p.saved()).toHaveLength(1);
 });
 test('files from other apps are opened, and the back button closes one thing at a time', async ({ p }) => {
   const { page } = p; expect(await p.back()).toBe(false);

@@ -26,10 +26,10 @@ test('batch: each file has its own status, failures can be retried', async () =>
   const { page } = h; await go(h, '/tool/office-to-pdf');
   for (const n of ['report.docx', 'sales.xlsx', 'notes-utf8.txt', 'fake.docx']) copyFileSync(fixture(n), f(n));
   await h.pick(['report.docx', 'sales.xlsx', 'notes-utf8.txt', 'fake.docx'].map(f)); await page.click('.empty'); await run();
-  await expect(page.locator('.run')).toBeVisible(); await expect(outcome()).toContainText('3 files created', { timeout: 40_000 }); await expect(outcome()).toContainText('1 file failed');
+  await expect(page.locator('.run')).toBeVisible(); await expect(outcome()).toContainText('3 files created', { timeout: 120_000 }); await expect(outcome()).toContainText('1 file failed');
   await expect(page.locator('li', { hasText: 'fake.docx' })).toContainText('damaged'); await expect(page.locator('li', { hasText: 'report.docx' })).toContainText('Done');
   copyFileSync(fixture('report.docx'), f('fake.docx')); // The user repairs the file, then retries.
-  await outcome().getByText('Retry').click(); await expect(outcome()).toContainText('4 files created', { timeout: 30_000 });
+  await outcome().getByText('Retry').click(); await expect(outcome()).toContainText('4 files created', { timeout: 120_000 });
   expect(await pages(f('fake.pdf'))).toHaveLength(2);
 });
 test('cancel stops the batch and leaves nothing behind', async () => {

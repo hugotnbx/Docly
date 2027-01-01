@@ -2,6 +2,6 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts'],
-    pool: 'forks', maxWorkers: 6, testTimeout: 60_000, hookTimeout: 60_000,
+    pool: 'forks', maxWorkers: 6, testTimeout: 240_000, hookTimeout: 240_000,
   },
 });

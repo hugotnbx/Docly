@@ -130,7 +130,7 @@ export function sortFiles(files: FileInfo[], accepts: FileKind[]): { good: FileI
 
 @Component({
   selector: 'app-password', imports: [Icon],
-  template: `<form (submit)="$event.preventDefault(); value() && entered.emit(value())"><div><input #i class="input" [type]="shown() ? 'text' : 'password'" [placeholder]="placeholder()" [value]="value()" (input)="value.set(i.value)" autocomplete="off" [attr.aria-label]="placeholder()" />
+  template: `<form (submit)="send($event)"><div><input #i class="input" [type]="shown() ? 'text' : 'password'" [placeholder]="placeholder()" [value]="value()" (input)="value.set(i.value)" (keydown.enter)="send($event)" autocomplete="off" [attr.aria-label]="placeholder()" />
     <button type="button" class="btn subtle icon s" [attr.aria-label]="shown() ? 'Hide password' : 'Show password'" (click)="shown.set(!shown())"><app-icon [name]="shown() ? 'eyeOff' : 'eye'" [size]="16" /></button></div>
     @if (action()) { <button class="btn" [disabled]="!value()">{{ action() }}</button> }</form>`,
   styles: `form { display: flex; gap: 8px; } div { position: relative; flex: 1; } .input { padding-right: 38px; } .icon { position: absolute; right: 3px; top: 3px; }`,
@@ -141,4 +141,6 @@ export class PasswordField {
   readonly action = input('');
   readonly entered = output<string>();
   readonly shown = signal(false);
+  /** Enter comes here directly: the browser ignores it while the button is still disabled, as when a password manager types very fast. */
+  send(e: Event): void { e.preventDefault(); if (this.value()) this.entered.emit(this.value()); }
 }

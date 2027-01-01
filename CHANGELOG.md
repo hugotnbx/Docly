@@ -5,6 +5,7 @@
 ### Fixed
 - Fields in dialogs can now be clicked and typed in: the name for a typed signature, and the password of a protected PDF in the page editor and Annotate.
 - The password dialog opens again after it was closed without a password.
+- A password that is typed very fast, as a password manager does, is no longer ignored.
 
 ## 1.2.0
 

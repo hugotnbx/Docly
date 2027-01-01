@@ -52,7 +52,7 @@ The emulator tests choose files with the picker of the system, type with the scr
 
 The emulator showed a fault that the browser tests could not: after a quick stroke, the next tap was lost 76 times out of 90, because the web view took the stroke for a flick that scrolls. After the correction none of 90 was lost, and a test watches over it.
 
-Version 1.2.0 had fields in dialogs that could not be clicked, which the tests missed because they filled them directly. The tests of dialogs now click and type as a person does. That showed a second fault: a password dialog that was closed did not open again.
+Version 1.2.0 had fields in dialogs that could not be clicked, which the tests missed because they filled them directly. The tests of dialogs now click and type as a person does. That showed a second fault: a password dialog that was closed did not open again, and a third: a password typed very fast was ignored.
 
 One fault is not explained: on Windows, one of three Office files once failed to convert in the packaged app, while other tests were running. It did not come back in 12 further runs, alone, under load or from fresh copies. The packaged tests now print the error that Docly logged.
 

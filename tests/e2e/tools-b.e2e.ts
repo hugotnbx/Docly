@@ -25,7 +25,8 @@ test('the password of a protected PDF can be typed in the page editor and in Ann
     await go(h, route); await h.pick([f('secret - protected.pdf')]); await page.click('.empty'); await expect(dialog).toContainText('Password required');
     await dialog.locator('header h2').click(); await expect(dialog).toHaveCount(1); await page.mouse.click(5, 300); await expect(dialog).toHaveCount(0);
     for (const close of [() => page.keyboard.press('Escape'), () => page.click('[aria-label="Close"]')]) { await page.click('.empty'); await expect(dialog).toContainText('Password required'); await close(); await expect(dialog).toHaveCount(0); }
-    await page.click('.empty'); await dialog.locator('input').click(); await page.keyboard.type('hunter2'); await page.keyboard.press('Enter'); await expect(page.locator(shown)).toHaveCount(2); await expect(dialog).toHaveCount(0);
+    // As fast as a password manager.
+    await page.click('.empty'); await dialog.locator('input').click(); await Promise.all([...'hunter2', 'Enter'].map((k) => page.keyboard.press(k))); await expect(page.locator(shown)).toHaveCount(2); await expect(dialog).toHaveCount(0);
   }
 });
 test('invalid page range gives a clear message; split works after fixing it', async () => {
