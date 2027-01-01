@@ -39,7 +39,9 @@ test('sign: draw a signature, place it, move it and save', async () => {
   expect((await pages(f('contract - signed.pdf'))).map((p) => p.text)).toEqual(['C1', 'C2']);
 });
 test('sign: the signature is kept encrypted, offered again after a restart, and can be deleted', async () => {
-  const file = f('profile/signatures.json'); expect(existsSync(file)).toBe(true); expect(readFileSync(file, 'utf8')).not.toMatch(/ink|#1a3a9c|path/);
+  const file = f('profile/signatures.json'); expect(existsSync(file)).toBe(true);
+  const saved = JSON.parse(readFileSync(file, 'utf8')); expect(Object.keys(saved)).toEqual(['data']);
+  const raw = Buffer.from(saved.data, 'base64').toString('latin1'); expect(raw.length).toBeGreaterThan(100); for (const s of ['"kind"', '#1a3a9c', '"path"']) expect(raw).not.toContain(s);
   await h.restart(); const { page } = h;
   await go(h, '/sign'); await h.pick([f('contract.pdf')]); await page.click('.empty'); await expect(page.locator('.signs .sign')).toHaveCount(1);
   await page.getByRole('menuitem', { name: 'Use signature 1' }).click(); await page.mouse.click(...(await at(100, 100))); await expect(signed()).toHaveCount(1);

@@ -18,7 +18,7 @@ export async function launch(args: string[] = []): Promise<Harness> {
   const start = async () => {
     const env = { ...process.env, DOCLY_USER_DATA: path.join(dir, 'profile') } as Record<string, string>;
     delete env['ELECTRON_RUN_AS_NODE'];
-    h.app = await _electron.launch({ args: [root, ...args], cwd: root, env });
+    h.app = await _electron.launch({ args: ['-r', './tests/e2e/system-keyring.cjs', root, ...args], cwd: root, env });
     h.page = await h.app.firstWindow();
     h.page.on('console', (m) => { if (m.type() === 'error') h.errors.push(m.text()); });
     h.page.on('pageerror', (e) => h.errors.push(String(e)));

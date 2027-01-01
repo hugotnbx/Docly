@@ -52,6 +52,8 @@ export async function start(files: string[] = []): Promise<Release> {
       if (windows) spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f']); // Only the process started above, with its helpers.
       else { try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* already closed */ } }
       await gone;
+      // The app's own explanation of a failure, before its folder is removed.
+      for (const m of (existsSync(log) ? readFileSync(log, 'utf8') : '').split(/\r?\n(?=\S*\d{4}-)/)) if (/error/i.test(m)) console.log(m.slice(0, 1500));
       // Windows keeps the folder busy for a moment after the processes end. A cleanup problem must not hide a test result.
       for (let i = 0; i < 40; i++) { try { rmSync(dir, { recursive: true, force: true }); return; } catch { await new Promise((r) => setTimeout(r, 250)); } }
       console.log(`could not remove ${dir}: ${readdirSync(dir)}`);

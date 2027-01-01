@@ -52,6 +52,8 @@ The emulator tests choose files with the picker of the system, type with the scr
 
 The emulator showed a fault that the browser tests could not: after a quick stroke, the next tap was lost 76 times out of 90, because the web view took the stroke for a flick that scrolls. After the correction none of 90 was lost, and a test watches over it.
 
+One fault is not explained: on Windows, one of three Office files once failed to convert in the packaged app, while other tests were running. It did not come back in 12 further runs, alone, under load or from fresh copies. The packaged tests now print the error that Docly logged.
+
 ### Large files, in the packaged app
 
 Test PC: Windows 11, 8 logical processors, 32 GB of memory. The PDF is 305 MB with 49 full-page photos. Memory is the highest total of all Docly processes and counts shared memory more than once.
