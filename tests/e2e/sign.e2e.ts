@@ -50,7 +50,10 @@ test('sign: the signature is kept encrypted, offered again after a restart, and 
 });
 test('sign: type a name, or use a photo, without keeping it', async () => {
   const { page } = h; const use = page.getByRole('button', { name: 'Use signature' });
-  await page.click('[aria-label="Signature"]'); await page.getByRole('radio', { name: 'Type' }).click(); await page.fill('[aria-label="Your name"]', 'Zoé Martin'); await page.getByRole('radio', { name: 'Sacramento' }).click();
+  await page.click('[aria-label="Signature"]'); await page.getByRole('radio', { name: 'Type' }).click(); 
+  // A real click and real keys: filling the field directly would hide a field that cannot be clicked into.
+  await page.click('[aria-label="Your name"]'); await page.keyboard.type('Zoé Martin'); await expect(page.locator('[aria-label="Your name"]')).toHaveValue('Zoé Martin');
+  await page.getByRole('radio', { name: 'Sacramento' }).click();
   await page.getByRole('switch', { name: /Remember/ }).click(); await use.click(); await expect(page.locator('dialog[open]')).toHaveCount(0); await page.mouse.click(...(await at(200, 200))); await expect(signed()).toHaveCount(2);
   await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500"><rect width="900" height="500" fill="#ddd8cc"/><path d="M200 300Q300 100 400 300T700 200" fill="none" stroke="#111" stroke-width="10"/></svg>')).jpeg().toFile(f('paper.jpg'));
   await page.click('[aria-label="Signature"]'); await page.getByRole('radio', { name: 'Photo' }).click(); await h.pick([f('paper.jpg')]); await page.click('.photo'); await expect(page.locator('.photo img')).toBeVisible(); await use.click(); await expect(page.locator('dialog[open]')).toHaveCount(0);

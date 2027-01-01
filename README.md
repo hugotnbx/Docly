@@ -8,10 +8,10 @@
 
 | System | File | For |
 |---|---|---|
-| **Windows** | [**Docly-windows-x64-Setup-1.2.0.exe**](../../releases/download/v1.2.0/Docly-windows-x64-Setup-1.2.0.exe) | Windows 11, 64-bit |
-| **Linux** | [**Docly-linux-x64-1.2.0.deb**](../../releases/download/v1.2.0/Docly-linux-x64-1.2.0.deb) | Ubuntu, Debian, Linux Mint and similar, 64-bit |
-| **Linux** | [**Docly-linux-x64-1.2.0.AppImage**](../../releases/download/v1.2.0/Docly-linux-x64-1.2.0.AppImage) | Other distributions, 64-bit |
-| **Android** | [**Docly-android-1.2.0.apk**](../../releases/download/v1.2.0/Docly-android-1.2.0.apk) | Phones and tablets with Android 10 or later |
+| **Windows** | [**Docly-windows-x64-Setup-1.2.1.exe**](../../releases/download/v1.2.1/Docly-windows-x64-Setup-1.2.1.exe) | Windows 11, 64-bit |
+| **Linux** | [**Docly-linux-x64-1.2.1.deb**](../../releases/download/v1.2.1/Docly-linux-x64-1.2.1.deb) | Ubuntu, Debian, Linux Mint and similar, 64-bit |
+| **Linux** | [**Docly-linux-x64-1.2.1.AppImage**](../../releases/download/v1.2.1/Docly-linux-x64-1.2.1.AppImage) | Other distributions, 64-bit |
+| **Android** | [**Docly-android-1.2.1.apk**](../../releases/download/v1.2.1/Docly-android-1.2.1.apk) | Phones and tablets with Android 10 or later |
 
 These links lead to the latest version. For older versions and release notes, see [**all releases**](../../releases).
 
@@ -19,7 +19,7 @@ These links lead to the latest version. For older versions and release notes, se
 
 ### Windows
 
-1. Download `Docly-windows-x64-Setup-1.2.0.exe` and open it.
+1. Download `Docly-windows-x64-Setup-1.2.1.exe` and open it.
 2. Windows may show "Windows protected your PC", because the installer is not signed. Choose **More info**, then **Run anyway**.
 3. Follow the steps. Docly is installed for your user account only and needs no administrator rights.
 
@@ -30,7 +30,7 @@ To remove it, open **Settings › Apps › Installed apps**, find Docly and choo
 In the folder that contains the download, run:
 
 ```bash
-sudo apt install ./Docly-linux-x64-1.2.0.deb
+sudo apt install ./Docly-linux-x64-1.2.1.deb
 ```
 
 Docly then appears in your applications menu. To remove it, run `sudo apt remove docly`.
@@ -38,8 +38,8 @@ Docly then appears in your applications menu. To remove it, run `sudo apt remove
 ### Other Linux distributions
 
 ```bash
-chmod +x Docly-linux-x64-1.2.0.AppImage
-./Docly-linux-x64-1.2.0.AppImage
+chmod +x Docly-linux-x64-1.2.1.AppImage
+./Docly-linux-x64-1.2.1.AppImage
 ```
 
 To remove it, delete the file.
@@ -49,7 +49,7 @@ To remove it, delete the file.
 
 ### Android
 
-1. On the phone, download `Docly-android-1.2.0.apk` and open it.
+1. On the phone, download `Docly-android-1.2.1.apk` and open it.
 2. Android asks whether your browser may install apps, because Docly does not come from an app store. Allow it for this once.
 3. Choose **Install**. Play Protect may add a warning about an unknown developer.
 

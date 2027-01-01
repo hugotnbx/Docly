@@ -45,6 +45,9 @@ test('a tap right after a quick stroke counts, when signing and when drawing', a
   await d.start(`-a android.intent.action.VIEW -t application/pdf -d ${addresses['B']} ${read}`); await expect(d.page.locator('main')).toContainText(`B-${run}.pdf`); await d.press('.chosen button:has-text("Sign")'); await expect(d.page.locator('dialog[open] h2')).toHaveText('New signature'); await wait(500);
   const pad = (await d.page.locator('.pad svg').boundingBox())!, clear = d.page.getByRole('button', { name: 'Clear' });
   for (let i = 0; i < 5; i++) { d.swipe([pad.x + 60, pad.y + 140], [pad.x + 290, pad.y + 70], 60); await d.press('.pad .clear'); await expect(clear, `signature ${i + 1}`).toHaveCount(0, { timeout: 2000 }); }
+  // A name instead, with the screen keyboard.
+  const name = d.page.locator('[aria-label="Your name"]'); await d.press('dialog[open] [role="radio"]:has-text("Type")'); await d.press('[aria-label="Your name"]'); await expect(name).toBeFocused(); await until('the keyboard', keyboard);
+  shell('input text "Ada%sLovelace"'); await expect(name).toHaveValue('Ada Lovelace'); shell('input keyevent BACK'); await until('the keyboard to close', () => !keyboard()); await expect(d.page.locator('dialog[open]')).toHaveCount(1);
   await d.press('dialog[open] button:has-text("Cancel")'); await expect(d.page.locator('dialog[open]')).toHaveCount(0);
   await d.press('[aria-label="Pen"]'); const line = d.page.locator('.item[data-kind="pen"]');
   for (let i = 0; i < 5; i++) { d.swipe(await at(60, 300), await at(240, 250), 60); await expect(line).toHaveCount(1); await d.press('[aria-label="Undo"]'); await expect(line, `line ${i + 1}`).toHaveCount(0, { timeout: 2000 }); }

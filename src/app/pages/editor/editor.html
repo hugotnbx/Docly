@@ -37,7 +37,7 @@
     <span class="grow"></span><span class="muted small">{{ count() ? count() + ' selected' : mobile ? 'Tap pages to select them' : 'Drag pages to reorder' }}</span>
   </div>
   <div class="area" [appDrop]="['pdf']" (dropped)="receive($event, 'insert')">
-    <div class="grid" [style.--cell.px]="s.zoom()" (click)="$event.target === $event.currentTarget && s.selectNone()" (drop)="drop($event)" (dragover)="dragging().size && $event.preventDefault()" role="listbox" aria-multiselectable="true" aria-label="Pages">
+    <div class="grid" [style.--cell.px]="s.zoom()" (click)="$event.target === $event.currentTarget ? s.selectNone() : undefined" (drop)="drop($event)" (dragover)="dragging().size && $event.preventDefault()" role="listbox" aria-multiselectable="true" aria-label="Pages">
       @for (p of s.pages(); track p.uid; let i = $index) {
         @let b = box(p);
         <div class="cell" role="option" tabindex="0" [attr.draggable]="!mobile" [attr.data-uid]="p.uid" [attr.aria-selected]="s.selected().has(p.uid)" [attr.aria-label]="'Page ' + (i + 1)"

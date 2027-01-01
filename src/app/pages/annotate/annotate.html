@@ -57,7 +57,7 @@
     </div>
   </div>
   <div class="area" [appDrop]="['image']" (dropped)="place($event)">
-    <div class="pages" #area (touchstart)="pinchStart($event)" (touchmove)="pinch($event)" (touchend)="pinchEnd($event)" (touchcancel)="pinchEnd($event)" (scroll)="scrolled()" (wheel)="wheel($event)" (pointerdown)="$event.target === $event.currentTarget && commit()">
+    <div class="pages" #area (touchstart)="pinchStart($event)" (touchmove)="pinch($event)" (touchend)="pinchEnd($event)" (touchcancel)="pinchEnd($event)" (scroll)="scrolled()" (wheel)="wheel($event)" (pointerdown)="$event.target === $event.currentTarget ? commit() : undefined">
       @for (p of pages(); track $index; let i = $index) {
         <div class="page" [attr.data-page]="i + 1" [style.width.px]="p.width * scale()" [style.height.px]="p.height * scale()" (dragover)="over($event, i)">
           <img loading="lazy" draggable="false" [src]="url(i)" [alt]="'Page ' + (i + 1)" (load)="s.texts.load(s.pdf()!.docId, i)" />

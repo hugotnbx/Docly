@@ -19,6 +19,15 @@ test('protect, then open with a wrong and a right password, then unlock', async 
   await li.locator('input').fill('hunter2'); await li.getByText('Unlock').click(); await expect(li).toContainText('2 pages'); await run(); await expect(outcome()).toContainText('1 file created');
   expect(await pages(f('secret - protected - unlocked.pdf'))).toHaveLength(2);
 });
+test('the password of a protected PDF can be typed in the page editor and in Annotate', async () => {
+  const { page } = h, dialog = page.locator('dialog[open]');
+  for (const [route, shown] of [['/editor', '.cell'], ['/annotate', '.page']]) {
+    await go(h, route); await h.pick([f('secret - protected.pdf')]); await page.click('.empty'); await expect(dialog).toContainText('Password required');
+    await dialog.locator('header h2').click(); await expect(dialog).toHaveCount(1); await page.mouse.click(5, 300); await expect(dialog).toHaveCount(0);
+    for (const close of [() => page.keyboard.press('Escape'), () => page.click('[aria-label="Close"]')]) { await page.click('.empty'); await expect(dialog).toContainText('Password required'); await close(); await expect(dialog).toHaveCount(0); }
+    await page.click('.empty'); await dialog.locator('input').click(); await page.keyboard.type('hunter2'); await page.keyboard.press('Enter'); await expect(page.locator(shown)).toHaveCount(2); await expect(dialog).toHaveCount(0);
+  }
+});
 test('invalid page range gives a clear message; split works after fixing it', async () => {
   const { page } = h; await go(h, '/tool/split'); await h.pick([f('two.pdf')]); await page.click('.empty');
   await page.fill('[aria-label="Range 1"]', '2-9'); await run(); await expect(outcome()).toContainText('Page 9 does not exist');

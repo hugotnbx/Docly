@@ -35,6 +35,12 @@ test('sideways, a phone keeps its own layout, and signatures can still be drawn 
   for (const e of await page.locator('.toolbar .btn:visible, .toolbar .swatch:visible').all()) { const r = (await e.boundingBox())!; expect(r.x + r.width).toBeLessThanOrEqual(820); }
   await page.screenshot({ path: path.join(root, 'tests/.tmp/sideways.png') });
 });
+test('a name can be typed as a signature after tapping its field', async ({ p }) => {
+  const { page } = p; await open(p, '/sign', await pdf(p, 'N')); const name = page.locator('[aria-label="Your name"]'), tap = async (l: typeof name) => { const b = (await l.boundingBox())!; await p.tap([b.x + b.width / 2, b.y + b.height / 2]); };
+  await tap(page.getByRole('radio', { name: 'Type' }));
+  await tap(name); await expect(name).toBeFocused(); await page.keyboard.type('Zoé Martin'); await expect(name).toHaveValue('Zoé Martin');
+  await tap(page.getByRole('button', { name: 'Use signature' })); await expect(page.locator('dialog[open]')).toHaveCount(0);
+});
 test('merge: choose, convert, share, open, and find it again after a restart', async ({ p }) => {
   const { page } = p, files = [await pdf(p, 'A'), await pdf(p, 'B', 3)];
   await p.go('/tool/merge'); await p.pick(() => page.click('.empty'), files); await expect(page.locator('.files li')).toHaveCount(2); await expect(page.locator('.thumb img').first()).toBeVisible();

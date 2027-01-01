@@ -37,20 +37,22 @@ On Windows, 132 of 132 engine tests, 38 of 38 interface tests and 5 of 5 tests o
 
 ### Sign and Android (added for 1.2.0)
 
-Results on Windows 11, 1 January 2027:
+Results of 1.2.1 on Windows 11, 1 January 2027:
 
 | Suite | Result |
 |---|---|
 | Unit and integration | 140 of 140 passed |
-| End to end | 42 of 42 passed |
+| End to end | 43 of 43 passed |
 | Packaged app | 5 of 5 passed |
 | Android engine in a browser: the same tests as on the desktop, without Office conversions | 121 of 121 passed |
-| Android pages at the size of a phone | 9 of 9 passed |
+| Android pages at the size of a phone | 10 of 10 passed |
 | Android app on an emulator (Android 16, web view 133) | 9 of 9 passed |
 
 The emulator tests choose files with the picker of the system, type with the screen keyboard, sign with a finger, share from the Files app, use the back button, rotate the screen, stop and crash the app, and run every tool once. Two photos of 48 megapixels became a PDF in 3 seconds on the emulator; a phone takes longer.
 
 The emulator showed a fault that the browser tests could not: after a quick stroke, the next tap was lost 76 times out of 90, because the web view took the stroke for a flick that scrolls. After the correction none of 90 was lost, and a test watches over it.
+
+Version 1.2.0 had fields in dialogs that could not be clicked, which the tests missed because they filled them directly. The tests of dialogs now click and type as a person does. That showed a second fault: a password dialog that was closed did not open again.
 
 One fault is not explained: on Windows, one of three Office files once failed to convert in the packaged app, while other tests were running. It did not come back in 12 further runs, alone, under load or from fresh copies. The packaged tests now print the error that Docly logged.
 

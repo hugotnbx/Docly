@@ -71,7 +71,7 @@ export class Slider {
 /** Native modal dialog: traps focus and closes on Esc. */
 @Component({
   selector: 'app-dialog', imports: [Icon],
-  template: `<dialog #d (close)="closed.emit()" (mousedown)="$event.target === d && d.close()" [style.width.px]="width()">
+  template: `<dialog #d (close)="ended()" (mousedown)="outside($event)" [style.width.px]="width()">
     @if (open()) { <header><h2>{{ heading() }}</h2><button class="btn subtle icon" aria-label="Close" (click)="d.close()"><app-icon name="close" /></button></header><ng-content /> }</dialog>`,
   styles: `dialog[open] { display: flex; flex-direction: column; } header { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 6px 22px; }`,
 })
@@ -83,6 +83,10 @@ export class Dialog {
   private readonly el = viewChild.required<ElementRef<HTMLDialogElement>>('d');
   show(): void { this.open.set(true); this.el().nativeElement.showModal(); }
   close(): void { this.el().nativeElement.close(); this.open.set(false); }
+  /** Also after Esc, the cross or a click outside. The event comes a moment late, when the dialog may be open again. */
+  ended(): void { if (!this.el().nativeElement.open) this.open.set(false); this.closed.emit(); }
+  /** Returns nothing on purpose: Angular cancels an event whose handler returns false, and fields could then not be clicked into. */
+  outside(e: Event): void { if (e.target === e.currentTarget) this.el().nativeElement.close(); }
 }
 
 /** Accepts files dropped from the file manager, with a clear highlight while they hover. */
