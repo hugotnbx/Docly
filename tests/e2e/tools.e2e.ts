@@ -15,8 +15,11 @@ test('merge: file dialog, drag to reorder, page selection, result', async () => 
   const { page } = h; await go(h, '/tool/merge');
   await h.pick(['one.pdf', 'two.pdf', 'three.pdf'].map(f));
   await page.click('.empty'); await expect(page.locator('li')).toHaveCount(3);
-  await page.locator('li').nth(2).dragTo(page.locator('li').nth(0), { targetPosition: { x: 200, y: 5 } });
-  await expect(page.locator('li').first()).toContainText('three.pdf');
+  // The real mouse of the computer also moves over this window, which can interrupt the one of the test.
+  await expect(async () => {
+    await page.locator('li', { hasText: 'three.pdf' }).dragTo(page.locator('li').nth(0), { targetPosition: { x: 200, y: 5 }, steps: 10 });
+    await expect(page.locator('li').first()).toContainText('three.pdf', { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   await page.locator('li', { hasText: 'two.pdf' }).getByRole('button', { name: 'Pages' }).click(); await page.click('app-page-picker .thumb >> nth=0'); await page.click('app-page-picker .thumb >> nth=2'); await page.click('text="Use these pages"');
   await expect(page.locator('li', { hasText: 'two.pdf' })).toContainText('using 1, 3');
   await run(); await expect(outcome()).toContainText('1 file created');
